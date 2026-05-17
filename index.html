@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Austria Planner 🇦🇹</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400&family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Source Sans 3', 'Nunito Sans', Helvetica, sans-serif;
+    background: #FAF6ED;
+    color: #2B3033;
+    padding: 24px;
+    min-height: 100vh;
+  }
+  .header {
+    background: #244A3A;
+    color: #fff;
+    border-radius: 12px;
+    padding: 24px 28px;
+    margin-bottom: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+  .header h1 { font-size: 26px; font-weight: 700; margin-bottom: 4px; font-family: 'Fraunces', Georgia, serif; }
+  .header .subtitle { color: #2F7F86; font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; font-family: 'Source Sans 3', sans-serif; }
+  .header .dates { font-size: 13px; color: #8FA6AD; margin-top: 6px; }
+  .summary-pills {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  .pill {
+    background: #fff;
+    border: 1.5px solid #ddd5c4;
+    border-radius: 20px;
+    padding: 8px 16px;
+    font-size: 12px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .pill .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .pill .dot.confirmed { background: #2F7F86; }
+  .pill .dot.pending { background: #D8A43B; }
+  .pill .dot.todo { background: #ede5d6; border: 1px solid #ccc; }
+
+  .section {
+    background: #fff;
+    border-radius: 12px;
+    margin-bottom: 18px;
+    overflow: hidden;
+    border: 1.5px solid #ddd5c4;
+  }
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 20px;
+    cursor: pointer;
+    border-bottom: 1px solid #ddd5c4;
+    background: #fff;
+    user-select: none;
+  }
+  .section-header:hover { background: #f5f0e6; }
+  .section-title {
+    font-size: 14px;
+    font-weight: 700;
+    font-family: 'Fraunces', Georgia, serif;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-icon {
+    width: 30px; height: 30px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px;
+  }
+  .section-icon.flight { background: #d4eaec; }
+  .section-icon.hotel { background: #e8f0e4; }
+  .section-icon.car { background: #F3E6D0; }
+  .section-icon.activity { background: #fdf3d8; }
+  .section-icon.docs { background: #ede5d6; }
+  .section-toggle { font-size: 18px; color: #8FA6AD; transition: transform 0.2s; }
+  .section-toggle.open { transform: rotate(180deg); }
+  .section-body { padding: 0; }
+  .section-body.collapsed { display: none; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    background: #FAF6ED;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-family: 'Source Sans 3', sans-serif;
+    padding: 10px 16px;
+    text-align: left;
+    color: #5a5a50;
+    border-bottom: 1px solid #ddd5c4;
+  }
+  td {
+    padding: 12px 16px;
+    font-size: 13px;
+    border-bottom: 1px solid #ede5d6;
+    vertical-align: top;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #f5f0e6; }
+
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: 'Source Sans 3', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+  }
+  .status.confirmed { background: #d4eaec; color: #1a8a8a; }
+  .status.pending { background: #fdf3d8; color: #a87000; }
+  .status.todo { background: #ede5d6; color: #5a5a50; }
+  .status.researching { background: #e8f0e4; color: #7a1a6a; }
+
+  .note { font-size: 11px; color: #5a5a50; margin-top: 3px; }
+  .bold { font-weight: 700; }
+
+  .add-row {
+    width: 100%;
+    background: none;
+    border: none;
+    border-top: 1px dashed #c8bda8;
+    padding: 12px 16px;
+    font-size: 11px;
+    color: #2F7F86;
+    font-weight: 600;
+    font-family: 'Source Sans 3', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    text-align: left;
+    cursor: pointer;
+    font-family: inherit;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .add-row:hover { background: #edf5f6; }
+
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: #fff;
+    border-radius: 14px;
+    padding: 28px;
+    width: 480px;
+    max-width: 95vw;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .modal h2 { font-size: 18px; font-weight: 700; margin-bottom: 18px; font-family: 'Fraunces', Georgia, serif; }
+  .modal label { display: block; font-size: 11px; font-weight: 600; margin-bottom: 5px; color: #5a5a50; text-transform: uppercase; letter-spacing: 0.08em; font-family: 'Source Sans 3', sans-serif; }
+  .modal input, .modal select, .modal textarea {
+    width: 100%;
+    border: 1.5px solid #ddd5c4;
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 13px;
+    font-family: inherit;
+    margin-bottom: 14px;
+    color: #2B3033;
+    background: #fff;
+  }
+  .modal input:focus, .modal select:focus, .modal textarea:focus {
+    outline: none;
+    border-color: #2F7F86;
+  }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 6px; }
+  .btn {
+    padding: 9px 20px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .btn-primary { background: #2B3033; color: #fff; }
+  .btn-primary:hover { background: #3d4548; }
+  .btn-secondary { background: #ede5d6; color: #2B3033; }
+  .btn-secondary:hover { background: #d8cebe; }
+  .btn-danger { background: #fff; color: #c0392b; border: 1.5px solid #c0392b; font-size: 12px; padding: 6px 12px; }
+  .btn-danger:hover { background: #fff5f5; }
+
+  .legend {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    font-size: 11px;
+    color: #5a5a50;
+    margin-bottom: 20px;
+    padding: 12px 16px;
+    background: #fff;
+    border-radius: 10px;
+    border: 1.5px solid #ddd5c4;
+    align-items: center;
+  }
+  .legend-label { font-weight: 700; margin-right: 4px; color: #2B3033; }
+  .delete-btn {
+    background: none;
+    border: none;
+    color: #8FA6AD;
+    cursor: pointer;
+    font-size: 14px;
+    padding: 0 4px;
+    line-height: 1;
+  }
+  .delete-btn:hover { color: #c0392b; }
+  .empty-state {
+    padding: 20px 16px;
+    font-size: 13px;
+    color: #8FA6AD;
+    font-style: italic;
+  }
+
+
+
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="subtitle">Anniversary Trip 2026</div>
+    <h1>🇦🇹 Austria Planner</h1>
+    <div class="dates">Aug 29 &ndash; Sep 8, 2026 &nbsp;&middot;&nbsp; Salzburg Lake District &nbsp;&middot;&nbsp; 2 adults + Henry</div>
+  </div>
+  <div style="display:flex; gap:0; align-items:stretch; margin-left:auto; background:rgba(0,0,0,0.18); border-radius:10px; overflow:hidden;">
+    <div style="text-align:center; padding:14px 22px;">
+      <div style="font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:0.1em; font-family:'Source Sans 3',sans-serif; color:#8FA6AD; margin-bottom:5px;">Spent</div>
+      <div style="font-size:22px; font-weight:700; color:#fff; line-height:1; font-family:'Fraunces',Georgia,serif;">$5,161</div>
+      <div style="font-size:10px; color:#8FA6AD; margin-top:4px;">paid to date</div>
+    </div>
+    <div style="width:1px; background:rgba(255,255,255,0.1);"></div>
+    <div style="text-align:center; padding:14px 22px;">
+      <div style="font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:0.1em; font-family:'Source Sans 3',sans-serif; color:#8FA6AD; margin-bottom:5px;">Booked</div>
+      <div style="font-size:22px; font-weight:700; color:#fff; line-height:1; font-family:'Fraunces',Georgia,serif;">$7,818</div>
+      <div style="font-size:10px; color:#8FA6AD; margin-top:4px;">all confirmed</div>
+    </div>
+    <div style="width:1px; background:rgba(255,255,255,0.1);"></div>
+    <div style="text-align:center; padding:14px 22px;">
+      <div style="font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:0.1em; font-family:'Source Sans 3',sans-serif; color:#8FA6AD; margin-bottom:5px;">Est. Total</div>
+      <div style="font-size:22px; font-weight:700; color:#D8A43B; line-height:1; font-family:'Fraunces',Georgia,serif;">~$14k</div>
+      <div style="font-size:10px; color:#8FA6AD; margin-top:4px;">all-in</div>
+    </div>
+  </div>
+</div>
+
+
+
+<!-- BOOKED LOGISTICS GROUP -->
+<div style="margin-bottom:18px;">
+  <!-- Group header -->
+  <div onclick="toggleGroup('logistics')" style="display:flex; align-items:center; gap:10px; cursor:pointer; padding:10px 4px; user-select:none;">
+    <div style="height:1px; background:#ddd5c4; flex:1;"></div>
+    <div style="display:flex; align-items:center; gap:8px; white-space:nowrap;">
+      <span style="font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.1em; font-family:'Source Sans 3',sans-serif; color:#8FA6AD;">Booked Logistics</span>
+      <span id="toggle-group-logistics" style="font-size:14px; color:#8FA6AD; transition:transform 0.2s; display:inline-block;">▾</span>
+    </div>
+    <div style="height:1px; background:#ddd5c4; flex:1;"></div>
+  </div>
+
+  <!-- Collapsible group body -->
+  <div id="group-logistics">
+
+    <!-- FLIGHTS -->
+    <div class="section" id="section-flights" style="margin-top:0;">
+      <div class="section-header" onclick="toggleSection('flights')">
+        <div class="section-title">
+          <div class="section-icon flight">✈️</div>
+          Flights
+        </div>
+        <span class="section-toggle open" id="toggle-flights">▾</span>
+      </div>
+      <div class="section-body" id="body-flights">
+        <table>
+          <thead>
+            <tr>
+              <th>Route</th>
+              <th>Date</th>
+              <th>Flight / Airline</th>
+              <th>Status</th>
+              <th>Notes</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="flights-tbody"></tbody>
+        </table>
+        <button class="add-row" onclick="openModal('flights')">+ Add flight</button>
+      </div>
+    </div>
+
+    <!-- HOTELS -->
+    <div class="section" id="section-hotels">
+      <div class="section-header" onclick="toggleSection('hotels')">
+        <div class="section-title">
+          <div class="section-icon hotel">🏨</div>
+          Accommodation
+        </div>
+        <span class="section-toggle open" id="toggle-hotels">▾</span>
+      </div>
+      <div class="section-body" id="body-hotels">
+        <table>
+          <thead>
+            <tr>
+              <th>Property</th>
+              <th>Check-in / Out</th>
+              <th>Room Type</th>
+              <th>Rate / Night</th>
+              <th>Notes</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="hotels-tbody"></tbody>
+        </table>
+        <button class="add-row" onclick="openModal('hotels')">+ Add accommodation</button>
+      </div>
+    </div>
+
+    <!-- TRANSPORT -->
+    <div class="section" id="section-transport">
+      <div class="section-header" onclick="toggleSection('transport')">
+        <div class="section-title">
+          <div class="section-icon car">🚗</div>
+          Ground Transport
+        </div>
+        <span class="section-toggle open" id="toggle-transport">▾</span>
+      </div>
+      <div class="section-body" id="body-transport">
+        <table>
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th>Date / Leg</th>
+              <th>Provider</th>
+              <th>Status</th>
+              <th>Notes</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="transport-tbody"></tbody>
+        </table>
+        <button class="add-row" onclick="openModal('transport')">+ Add transport</button>
+      </div>
+    </div>
+
+  </div><!-- end group-logistics -->
+</div><!-- end group wrapper -->
+
+<!-- ACTIVITIES -->
+<div class="section" id="section-activities">
+  <div class="section-header" onclick="toggleSection('activities')">
+    <div class="section-title">
+      <div class="section-icon activity">🎭</div>
+      Activities & Restaurants
+    </div>
+    <span class="section-toggle open" id="toggle-activities">▾</span>
+  </div>
+  <div class="section-body" id="body-activities">
+    <table>
+      <thead>
+        <tr>
+          <th>Activity / Venue</th>
+          <th>Date</th>
+          <th>Location</th>
+          <th>Status</th>
+          <th>Notes</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="activities-tbody"></tbody>
+    </table>
+    <button class="add-row" onclick="openModal('activities')">+ Add activity or restaurant</button>
+  </div>
+</div>
+
+<!-- DAY TYPES -->
+<div class="section" id="section-daytypes">
+  <div class="section-header" onclick="toggleSection('daytypes')">
+    <div class="section-title">
+      <div class="section-icon" style="background:#d4eaec">&#x1F5FA;&#xFE0F;</div>
+      Day Playbook &mdash; St. Wolfgang &amp; Surrounds
+    </div>
+    <span class="section-toggle open" id="toggle-daytypes">&#x25BE;</span>
+  </div>
+  <div class="section-body" id="body-daytypes">
+    <div style="padding: 6px 20px 20px;">
+      <p style="font-size:12px; color:#5a5a50; margin: 14px 0 18px;">6 nights at Hotel Margaretha (Aug 30&ndash;Sep 5). These are not scheduled &mdash; they are a menu. Mix and match based on energy, weather, and how Henry is doing.</p>
+
+      <!-- TYPE A -->
+      <div style="border:1.5px solid #d4eaec; border-radius:10px; margin-bottom:16px; overflow:hidden;">
+        <div style="background:#d4eaec; padding:12px 18px; display:flex; align-items:center; gap:12px;">
+          <div style="background:#2F7F86; color:#fff; font-size:13px; font-weight:700; border-radius:6px; padding:4px 12px;">Type A</div>
+          <div>
+            <div style="font-size:15px; font-weight:700; font-family:'Fraunces',Georgia,serif;">Hotel Base + St. Wolfgang Village</div>
+            <div style="font-size:11px; color:#1f5f64; margin-top:2px;">Low effort &middot; best for arrival day, recovery days, or when you want to stay close to the lake</div>
+          </div>
+        </div>
+        <div style="padding:14px 18px; display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:14px;">
+          <div>
+            <div style="font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; font-family:'Source Sans 3',sans-serif; color:#2F7F86; margin-bottom:8px; padding-bottom:5px; border-bottom:2px solid #d4eaec;">&#x2600;&#xFE0F; Morning</div>
+            <div style="font-size:11px; color:#5a5a50; margin-bottom:6px; font-style:italic;">Prime Henry time &mdash; get out and explore</div>
+            <ul style="font-size:12px; padding-left:16px; line-height:1.9; color:#2B3033;">
+              <li>Breakfast on the hotel terrace, then straight out the door</li>
+              <li>Walk into St. Wolfgang village &mdash; lakefront promenade, pilgrimage church, market stalls</li>
+              <li>Schafberg Cog Railway from St. Wolfgang &mdash; steam train to the summit, Henry will love the ride</li>
+              <li>Pedal boats or kayaks on the lake</li>
+              <li>Explore the shoreline path toward Strobl on foot</li>
+            </ul>
+          </div>
+          <div>
+            <div style="font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; font-family:'Source Sans 3',sans-serif; color:#2F7F86; margin-bottom:8px; padding-bottom:5px; border-bottom:2px solid #d4eaec;">&#x1F4A4; Nap Window</div>
+            <div style="font-size:11px; color:#5a5a50; margin-bottom:6px; font-style:italic;">Both of you, together, at or near the hotel</div>
+            <ul style="font-size:12px; padding-left:16px; line-height:1.9; color:#2B3033;">
+              <li>Private hotel shoreline &mdash; chairs, lake views, total quiet</li>
+              <li>Hotel sauna or jacuzzi</li>
+              <li>Drinks or coffee on the terrace</li>
+              <li>Read, decompress, do nothing on purpose</li>
+            </ul>
+          </div>
+          <div>
+            <div style="font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; font-family:'Source Sans 3',sans-serif; color:#2F7F86; margin-bottom:8px; padding-bottom:5px; border-bottom:2px solid #d4eaec;">&#x1F33F; Late Afternoon</div>
+            <div style="font-size:11px; color:#5a5a50; margin-bottom:6px; font-style:italic;">Low-key Henry time, no agenda</div>
+            <ul style="font-size:12px; padding-left:16px; line-height:1.9; color:#2B3033;">
+              <li>Hotel shoreline &mdash; Henry in the water, you in a chair</li>
+              <li>Local playground in St. Wolfgang village</li>
+              <li>Putz around town &mdash; ice cream, window shopping, let Henry lead</li>
+              <li>Feed the ducks at the lakefront</li>
+            </ul>
+          </div>
+          <div>
+            <div style="font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; font-family:'Source Sans 3',sans-serif; color:#2F7F86; margin-bottom:8px; padding-bottom:5px; border-bottom:2px solid #d4eaec;">&#x1F31C; Evening</div>
+            <div style="font-size:11px; color:#5a5a50; margin-bottom:6px; font-style:italic;">After Henry is down</div>
+            <ul style="font-size:12px; padding-left:16px; line-height:1.9; color:#2B3033;">
+              <li>Dinner at Im Weissen R&ouml;ssl (White Horse Inn) &mdash; lakefront institution, lively, great atmosphere</li>
+              <li>Or walk the promenade at golden hour and find somewhere quieter</li>
+              <li>Post-bedtime: sauna, jacuzzi, or a glass of wine on the terrace</li>
+            </ul>
+          </div>
+        </div>
+        <div style="background:#edf5f6; border-top:1px solid #d4eaec; padding:10px 18px; font-size:11px; color:#1f5f64;">
+          <strong>Good for:</strong> Aug 30 arrival day, any day weather turns, whenever you want to stay close to the lake. Recommend 2 of these across the 6 nights &mdash; one on arrival, one flex day mid-stay.
+        </div>
+      </div>
+
+      <!-- TYPE B -->
+      <div style="border:1.5px solid #e8d5b0; border-radius:10px; margin-bottom:16px; overflow:hidden;">
+        <div style="background:#F3E6D0; padding:12px 18px; display:flex; align-items:center; gap:12px;">
+          <div style="background:#D8A43B; color:#fff; font-size:13px; font-weight:700; border-radius:6px; padding:4px 12px;">Type B</div>
+          <div>
+            <div style="font-size:15px; font-weight:700; font-family:'Fraunces',Georgia,serif;">Salzkammergut Exploration by Car</div>
+            <div style="font-size:11px; color:#8a6010; margin-top:2px;">Moderate effort &middot; works best on a clear day &middot; plan around Henry nap</div>
+          </div>
+        </div>
+        <div style="padding:14px 18px;">
+          <div style="font-size:12px; font-weight:700; margin-bottom:10px; color:#5a5a50; text-transform:uppercase; letter-spacing:0.4px;">Option B1 &mdash; Hallstatt (~45 min drive)</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; margin-bottom:14px;">
+            <div>
+              <div style="font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; font-family:'Source Sans 3',sans-serif; color:#5a5a50; margin-bottom:6px;">Getting There</div>
+              <ul style="font-size:12px; padding-left:16px; line-height:1.8;">
+                <li>~45 min drive via Bad Ischl</li>
+                <li>Park on the outskirts &mdash; village core is pedestrian only</li>
+                <li>Train + ferry is scenic but slower with a toddler</li>
+              </ul>
+            </div>
+            <div>
+              <div style="font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; font-family:'Source Sans 3',sans-serif; color:#5a5a50; margin-bottom:6px;">What to Do</div>
+              <ul style="font-size:12px; padding-left:16px; line-height:1.8;">
+                <li>Walk the lakefront &mdash; one of the most beautiful spots in Europe</li>
+                <li>Lunch at a lakeside restaurant (go early &mdash; crowds peak midday)</li>
+                <li>Ossuary (Beinhaus) &mdash; unusual, worth 10 min</li>
+                <li>Salt mine tour if Henry will engage (~1.5 hrs)</li>
+              </ul>
+            </div>
+            <div>
+              <div style="font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; font-family:'Source Sans 3',sans-serif; color:#5a5a50; margin-bottom:6px;">Timing Tip</div>
+              <ul style="font-size:12px; padding-left:16px; line-height:1.8;">
+                <li>Leave by 8:30am &mdash; Hallstatt gets crowded by 10am</li>
+                <li>Back in St. Wolfgang by early afternoon for nap</li>
+                <li>Best run as a morning half-day</li>
+              </ul>
+            </div>
+          </div>
+
+          <div style="font-size:12px; font-weight:700; margin-bottom:10px; color:#5a5a50; text-transform:uppercase; letter-spacing:0.4px; border-top:1px solid #e8d5b0; padding-top:12px;">Option B2 &mdash; Wolfgangsee Ferry Loop</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; margin-bottom:14px;">
+            <div>
+              <div style="font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; font-family:'Source Sans 3',sans-serif; color:#5a5a50; margin-bottom:6px;">The Route</div>
+              <ul style="font-size:12px; padding-left:16px; line-height:1.8;">
+                <li>Ferry runs St. Wolfgang &mdash; Strobl &mdash; St. Gilgen</li>
+                <li>Boats run roughly hourly in summer</li>
+                <li>Full loop ~1.5 hrs; hop off anywhere</li>
+                <li>Henry will love the boat &mdash; great toddler activity</li>
+              </ul>
+            </div>
+            <div>
+              <div style="font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; font-family:'Source Sans 3',sans-serif; color:#5a5a50; margin-bottom:6px;">Best Combo</div>
+              <ul style="font-size:12px; padding-left:16px; line-height:1.8;">
+                <li>Ferry to St. Gilgen &mdash; Mozart connection, cable car up Zwolferhorn if clear</li>
+                <li>Lunch in St. Gilgen, ferry back</li>
+                <li>Or Strobl for a quieter local village feel</li>
+              </ul>
+            </div>
+            <div>
+              <div style="font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; font-family:'Source Sans 3',sans-serif; color:#5a5a50; margin-bottom:6px;">Logistics</div>
+              <ul style="font-size:12px; padding-left:16px; line-height:1.8;">
+                <li>Car stays at Margaretha &mdash; no driving needed</li>
+                <li>Ferry dock is steps from the hotel</li>
+                <li>Check Wolfgangsee Schifffahrt for Sep timetable</li>
+              </ul>
+            </div>
+          </div>
+
+          <div style="font-size:12px; font-weight:700; margin-bottom:10px; color:#5a5a50; text-transform:uppercase; letter-spacing:0.4px; border-top:1px solid #e8d5b0; padding-top:12px;">Option B3 &mdash; Schafberg Cog Railway</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
+            <div>
+              <div style="font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; font-family:'Source Sans 3',sans-serif; color:#5a5a50; margin-bottom:6px;">What It Is</div>
+              <ul style="font-size:12px; padding-left:16px; line-height:1.8;">
+                <li>Steam cog railway from St. Wolfgang to Schafberg summit (1,783m)</li>
+                <li>Views of 7 lakes on a clear day &mdash; genuinely spectacular</li>
+                <li>Featured in The Sound of Music</li>
+                <li>Round trip ~2.5 hrs including time at the top</li>
+              </ul>
+            </div>
+            <div>
+              <div style="font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; font-family:'Source Sans 3',sans-serif; color:#5a5a50; margin-bottom:6px;">Toddler Logistics</div>
+              <ul style="font-size:12px; padding-left:16px; line-height:1.8;">
+                <li>Henry will enjoy the train &mdash; the ride is the experience</li>
+                <li>Cold and windy at the top even in late August &mdash; pack a layer</li>
+                <li>Book tickets in advance &mdash; sells out in summer</li>
+                <li>Only worth it on a clear day</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div style="background:#fdf6e8; border-top:1px solid #e8d5b0; padding:10px 18px; font-size:11px; color:#8a6010;">
+          <strong>Good for:</strong> Days 2&ndash;5, clear weather, when you want to feel like you explored. Recommend 2&ndash;3 Type B days &mdash; one Hallstatt, one ferry or Schafberg.
+        </div>
+      </div>
+
+      <!-- TYPE C -->
+      <div style="border:1.5px solid #c8d8c8; border-radius:10px; overflow:hidden;">
+        <div style="background:#d8e8d4; padding:12px 18px; display:flex; align-items:center; gap:12px;">
+          <div style="background:#244A3A; color:#fff; font-size:13px; font-weight:700; border-radius:6px; padding:4px 12px;">Type C</div>
+          <div>
+            <div style="font-size:15px; font-weight:700; font-family:'Fraunces',Georgia,serif;">Salzburg Heavy Sightseeing Day</div>
+            <div style="font-size:11px; color:#244A3A; margin-top:2px;">Sep 5&ndash;8 only &middot; Salzburg-based &middot; not a day trip from the lake</div>
+          </div>
+        </div>
+        <div style="padding:14px 18px; display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px;">
+          <div>
+            <div style="font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; font-family:'Source Sans 3',sans-serif; color:#5a5a50; margin-bottom:6px;">Getting There</div>
+            <ul style="font-size:12px; padding-left:16px; line-height:1.8;">
+              <li>~40 min drive from St. Wolfgang</li>
+              <li>Park at Monchsberg or Altstadt garage &mdash; both central</li>
+              <li>Or bus/train from St. Wolfgang (slower but relaxed)</li>
+            </ul>
+          </div>
+          <div>
+            <div style="font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; font-family:'Source Sans 3',sans-serif; color:#5a5a50; margin-bottom:6px;">Anchor Stops</div>
+            <ul style="font-size:12px; padding-left:16px; line-height:1.8;">
+              <li>Mirabell Gardens &mdash; toddler paradise; open lawn, fountains, Sound of Music steps</li>
+              <li>Getreidegasse &mdash; pedestrian, stroller-friendly, Mozart birthplace street</li>
+              <li>Hohensalzburg Fortress &mdash; funicular up, panoramic views</li>
+              <li>Altstadt (Old Town) &mdash; UNESCO, very walkable</li>
+            </ul>
+          </div>
+          <div>
+            <div style="font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; font-family:'Source Sans 3',sans-serif; color:#5a5a50; margin-bottom:6px;">With a Toddler</div>
+            <ul style="font-size:12px; padding-left:16px; line-height:1.8;">
+              <li>Pick 2 anchors max &mdash; Henry will not do a full museum day</li>
+              <li>Mirabell + Fortress is a strong half-day combo</li>
+              <li>Build in a long outdoor lunch where Henry can move</li>
+              <li>Afternoon nap in the car on the way back works</li>
+            </ul>
+          </div>
+        </div>
+        <div style="background:#edf3eb; border-top:1px solid #c8d8c8; padding:10px 18px; font-size:11px; color:#244A3A;">
+          <strong>Salzburg stretch only (Sep 5&ndash;8).</strong> These days apply once you check into Wolf-Dietrich Altstadthotel. 3 full days in the city &mdash; mix heavy sightseeing with slower half-days depending on energy and Henry.
+        </div>
+      </div>
+
+      <div style="margin-top:16px; padding:12px 14px; background:#f7f7f7; border-radius:8px; font-size:12px; color:#5a5a50; line-height:1.7;">
+        <strong>Suggested mix for St. Wolfgang (6 nights, Aug 30&ndash;Sep 5):</strong> &nbsp; 2x Type A (arrival day + 1 slow day) &nbsp;&middot;&nbsp; 4x Type B (Hallstatt, ferry loop, Schafberg, 1 flex day)<br><br><strong>Type C applies to Salzburg only (Sep 5&ndash;8)</strong> &mdash; covered separately once that section of the trip gets planned.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- BUDGET -->
+<div class="section" id="section-budget">
+  <div class="section-header" onclick="toggleSection('budget')">
+    <div class="section-title">
+      <div class="section-icon" style="background:#fdf3d8;">&#x1F4B0;</div>
+      Trip Budget
+    </div>
+    <span class="section-toggle open" id="toggle-budget">&#x25BE;</span>
+  </div>
+  <div class="section-body" id="body-budget">
+    <div style="padding:18px 20px;">
+
+      <!-- Summary bar -->
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:12px; margin-bottom:24px;">
+        <div style="background:#2B3033; color:#fff; border-radius:10px; padding:16px 18px;">
+          <div style="font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; font-family:'Source Sans 3',sans-serif; color:#8FA6AD; margin-bottom:6px;">Total Booked</div>
+          <div style="font-size:22px; font-weight:700;" id="budget-booked">$7,818</div>
+          <div style="font-size:11px; color:#8FA6AD; margin-top:3px;">Flights + hotels + car seat</div>
+        </div>
+        <div style="background:#d4eaec; border-radius:10px; padding:16px 18px;">
+          <div style="font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; font-family:'Source Sans 3',sans-serif; color:#1f5f64; margin-bottom:6px;">Points Value</div>
+          <div style="font-size:22px; font-weight:700; color:#2F7F86;">$486</div>
+          <div style="font-size:11px; color:#1f5f64; margin-top:3px;">Alamo rental car</div>
+        </div>
+        <div style="background:#fdf3d8; border-radius:10px; padding:16px 18px;">
+          <div style="font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; font-family:'Source Sans 3',sans-serif; color:#8a6010; margin-bottom:6px;">Est. In-Trip Spend</div>
+          <div style="font-size:22px; font-weight:700; color:#D8A43B;">~$3,200</div>
+          <div style="font-size:11px; color:#8a6010; margin-top:3px;">Food, activities, incidentals</div>
+        </div>
+        <div style="background:#F3E6D0; border-radius:10px; padding:16px 18px;">
+          <div style="font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; font-family:'Source Sans 3',sans-serif; color:#5a5a50; margin-bottom:6px;">Est. Trip Total</div>
+          <div style="font-size:22px; font-weight:700; color:#2B3033;">~$14k</div>
+          <div style="font-size:11px; color:#5a5a50; margin-top:3px;">All-in estimate</div>
+        </div>
+      </div>
+
+      <!-- Line items table -->
+      <table style="width:100%; border-collapse:collapse; margin-bottom:20px;">
+        <thead>
+          <tr>
+            <th style="background:#FAF6ED; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; padding:10px 14px; text-align:left; color:#5a5a50; border-bottom:1.5px solid #ddd5c4;">Category</th>
+            <th style="background:#FAF6ED; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; padding:10px 14px; text-align:left; color:#5a5a50; border-bottom:1.5px solid #ddd5c4;">Detail</th>
+            <th style="background:#FAF6ED; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; padding:10px 14px; text-align:right; color:#5a5a50; border-bottom:1.5px solid #ddd5c4;">Amount (USD)</th>
+            <th style="background:#FAF6ED; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; padding:10px 14px; text-align:left; color:#5a5a50; border-bottom:1.5px solid #ddd5c4;">Type</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="border-bottom:1px solid #ede5d6;">
+            <td style="padding:11px 14px; font-size:13px; font-weight:700;">Flights</td>
+            <td style="padding:11px 14px; font-size:13px; color:#5a5a50;">RDU &harr; SZG &times; 2 · Lufthansa via FRA · Ref: CJYE78</td>
+            <td style="padding:11px 14px; font-size:13px; font-weight:700; text-align:right;">$4,000</td>
+            <td style="padding:11px 14px;"><span style="background:#d4eaec; color:#1f5f64; font-size:11px; font-weight:700; padding:3px 10px; border-radius:20px;">&#x2713;</span></td>
+          </tr>
+          <tr style="border-bottom:1px solid #ede5d6; background:#faf6ed;">
+            <td style="padding:11px 14px; font-size:13px; font-weight:700;">Hotel &mdash; St. Wolfgang</td>
+            <td style="padding:11px 14px; font-size:13px; color:#5a5a50;">Hotel Margaretha · 6 nights &times; &euro;410 = &euro;2,460 &times; 1.08 &nbsp;&middot;&nbsp; <span style="color:#D8A43B; font-weight:600;">Due ~Aug 23, 2026</span></td>
+            <td style="padding:11px 14px; font-size:13px; font-weight:700; text-align:right;">$2,657</td>
+            <td style="padding:11px 14px;"><span style="background:#fdf3d8; color:#8a6010; font-size:11px; font-weight:700; padding:3px 10px; border-radius:20px;">⏳ Aug 23</span></td>
+          </tr>
+          <tr style="border-bottom:1px solid #ede5d6;">
+            <td style="padding:11px 14px; font-size:13px; font-weight:700;">Hotel &mdash; Salzburg</td>
+            <td style="padding:11px 14px; font-size:13px; color:#5a5a50;">Wolf-Dietrich Altstadthotel · 3 nights · &euro;961 + &euro;21.30 tax = &euro;982.30 &times; 1.08</td>
+            <td style="padding:11px 14px; font-size:13px; font-weight:700; text-align:right;">$1,061</td>
+            <td style="padding:11px 14px;"><span style="background:#d4eaec; color:#1f5f64; font-size:11px; font-weight:700; padding:3px 10px; border-radius:20px;">&#x2713;</span></td>
+          </tr>
+          <tr style="border-bottom:1px solid #ede5d6; background:#faf6ed;">
+            <td style="padding:11px 14px; font-size:13px; font-weight:700;">Rental Car</td>
+            <td style="padding:11px 14px; font-size:13px; color:#5a5a50;">Alamo · KIA XCEED · Aug 30 &ndash; Sep 5 · Paid with Chase points ($486 value) · +$100 cash child seat surcharge</td>
+            <td style="padding:11px 14px; font-size:13px; font-weight:700; text-align:right;">$100</td>
+            <td style="padding:11px 14px;"><span style="background:#d4eaec; color:#1f5f64; font-size:11px; font-weight:700; padding:3px 10px; border-radius:20px;">&#x2713; pts+cash</span></td>
+          </tr>
+          <tr style="border-bottom:2px solid #ddd5c4;">
+            <td style="padding:11px 14px; font-size:13px; font-weight:700; color:#2B3033;">Booked Subtotal</td>
+            <td style="padding:11px 14px; font-size:12px; color:#5a5a50;">Flights + hotels + car seat &nbsp;&middot;&nbsp; <span style="color:#D8A43B; font-weight:600;">$2,657 still due Aug 23</span></td>
+            <td style="padding:11px 14px; font-size:15px; font-weight:700; text-align:right; color:#2B3033;">$7,818</td>
+            <td style="padding:11px 14px;"></td>
+          </tr>
+          <tr style="border-bottom:1px solid #ede5d6; background:#fdf3d8;">
+            <td style="padding:11px 14px; font-size:13px; font-weight:700; color:#8a6010;">Food &amp; Dining</td>
+            <td style="padding:11px 14px; font-size:13px; color:#8a6010;">~&euro;120/day &times; 10 days · mix of hotel breakfast (incl.), casual lunches, nicer dinners</td>
+            <td style="padding:11px 14px; font-size:13px; font-weight:700; text-align:right; color:#8a6010;">~$1,300</td>
+            <td style="padding:11px 14px;"><span style="background:#fdf3d8; color:#8a6010; font-size:11px; font-weight:700; padding:3px 10px; border-radius:20px; border:1px solid #e8d5b0;">est.</span></td>
+          </tr>
+          <tr style="border-bottom:1px solid #ede5d6; background:#fdf3d8;">
+            <td style="padding:11px 14px; font-size:13px; font-weight:700; color:#8a6010;">Activities</td>
+            <td style="padding:11px 14px; font-size:13px; color:#8a6010;">Schafberg railway (~&euro;50/adult), Hallstatt ferry/parking, Salzburg fortress, misc entry fees</td>
+            <td style="padding:11px 14px; font-size:13px; font-weight:700; text-align:right; color:#8a6010;">~$600</td>
+            <td style="padding:11px 14px;"><span style="background:#fdf3d8; color:#8a6010; font-size:11px; font-weight:700; padding:3px 10px; border-radius:20px; border:1px solid #e8d5b0;">est.</span></td>
+          </tr>
+          <tr style="border-bottom:1px solid #ede5d6; background:#fdf3d8;">
+            <td style="padding:11px 14px; font-size:13px; font-weight:700; color:#8a6010;">Transport in-country</td>
+            <td style="padding:11px 14px; font-size:13px; color:#8a6010;">Salzburg public transit passes, taxis, ferry tickets, fuel for rental car</td>
+            <td style="padding:11px 14px; font-size:13px; font-weight:700; text-align:right; color:#8a6010;">~$400</td>
+            <td style="padding:11px 14px;"><span style="background:#fdf3d8; color:#8a6010; font-size:11px; font-weight:700; padding:3px 10px; border-radius:20px; border:1px solid #e8d5b0;">est.</span></td>
+          </tr>
+          <tr style="border-bottom:1px solid #ede5d6; background:#fdf3d8;">
+            <td style="padding:11px 14px; font-size:13px; font-weight:700; color:#8a6010;">Incidentals &amp; Shopping</td>
+            <td style="padding:11px 14px; font-size:13px; color:#8a6010;">Souvenirs, pharmacy, tips, unexpected costs, kids stuff</td>
+            <td style="padding:11px 14px; font-size:13px; font-weight:700; text-align:right; color:#8a6010;">~$900</td>
+            <td style="padding:11px 14px;"><span style="background:#fdf3d8; color:#8a6010; font-size:11px; font-weight:700; padding:3px 10px; border-radius:20px; border:1px solid #e8d5b0;">est.</span></td>
+          </tr>
+          <tr style="background:#F3E6D0;">
+            <td style="padding:13px 14px; font-size:14px; font-weight:700;">Est. Trip Total</td>
+            <td style="padding:13px 14px; font-size:12px; color:#5a5a50;">All booked costs + in-trip estimates</td>
+            <td style="padding:13px 14px; font-size:18px; font-weight:700; text-align:right; color:#2B3033;">~$14k</td>
+            <td style="padding:13px 14px;"></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div style="font-size:11px; color:#8FA6AD; line-height:1.7; padding:10px 4px;">
+        Currency conversion at &euro;1 = $1.08. In-trip estimates assume 10 days (Aug 30 &ndash; Sep 8) for 2 adults + 1 toddler. Food estimate net of included breakfasts at Margaretha (6 mornings). Adjust the incidentals line to taste &mdash; it has the most variance.
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- AUSTRIAN DISHES -->
+<div class="section" id="section-food">
+  <div class="section-header" onclick="toggleSection('food')">
+    <div class="section-title">
+      <div class="section-icon" style="background:#fdf3d8;">🍽️</div>
+      Austrian Dishes
+    </div>
+    <span class="section-toggle open" id="toggle-food">&#x25BE;</span>
+  </div>
+  <div class="section-body" id="body-food">
+    <div style="padding:8px 20px 24px;">
+
+      <!-- SAVORY -->
+      <div style="margin-bottom:28px;">
+        <div style="font-size:13px; font-weight:600; text-transform:uppercase; letter-spacing:0.1em; font-family:'Source Sans 3',sans-serif; color:#244A3A; border-bottom:2px solid #d4eaec; padding-bottom:8px; margin-bottom:0;">Savory</div>
+        <div style="font-size:11px; color:#8FA6AD; padding:6px 0 10px; font-family:'Source Sans 3',sans-serif;">🌱 Jenny-friendly &nbsp;·&nbsp; 🐖 Pork-focused &nbsp;·&nbsp; 🐟 Seafood &nbsp;·&nbsp; 🐄🐓 Other meat</div>
+        <table style="width:100%; border-collapse:collapse;">
+          <thead>
+            <tr>
+              <th style="width:36px; background:#FAF6ED; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; font-family:'Source Sans 3',sans-serif; padding:9px 10px; text-align:center; color:#5a5a50; border-bottom:1.5px solid #ddd5c4;"></th>
+              <th style="background:#FAF6ED; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; font-family:'Source Sans 3',sans-serif; padding:9px 14px; text-align:left; color:#5a5a50; border-bottom:1.5px solid #ddd5c4;">Dish</th>
+              <th style="background:#FAF6ED; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; font-family:'Source Sans 3',sans-serif; padding:9px 14px; text-align:left; color:#5a5a50; border-bottom:1.5px solid #ddd5c4;">Description</th>
+              <th style="background:#FAF6ED; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; font-family:'Source Sans 3',sans-serif; padding:9px 14px; text-align:left; color:#5a5a50; border-bottom:1.5px solid #ddd5c4;">Origin</th>
+              <th style="background:#FAF6ED; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; font-family:'Source Sans 3',sans-serif; padding:9px 14px; text-align:center; color:#5a5a50; border-bottom:1.5px solid #ddd5c4;">Meal</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="border-bottom:1px solid #ede5d6;">
+              <td style="padding:11px 10px; text-align:center; font-size:16px;">🌱</td>
+              <td style="padding:11px 14px; font-size:13px; font-weight:700; font-family:'Fraunces',Georgia,serif;"><a href="https://claude.ai/new?q=I%27m%20traveling%20to%20Austria%27s%20Salzkammergut%20region%20and%20Salzburg.%20For%20the%20Austrian%20dish%20or%20drink%20%22Kasnocken%22%2C%20please%3A%201%29%20Show%20me%20a%20photo%2C%202%29%20Give%20me%20the%20phonetic%20pronunciation%20written%20out%20for%20an%20English%20speaker%2C%203%29%20Give%20me%20a%20one-line%20description%20of%20what%20it%20is%2C%204%29%20Tell%20me%20how%20to%20order%20it%20%E2%80%94%20what%20to%20say%20to%20a%20waiter%20in%20German%2C%205%29%20Share%20one%20fun%20fact%20about%20it." target="_blank" style="color:#2B3033; text-decoration:none; border-bottom:1.5px dotted #8FA6AD; cursor:pointer;" title="Tap to open in Claude">Kasnocken</a></td>
+              <td style="padding:11px 14px; font-size:13px; color:#2B3033;">Egg noodle dumplings tossed in browned butter with melted mountain cheese and crispy fried onions. Rich, satisfying, and deeply alpine.</td>
+              <td style="padding:11px 14px;"><span style="font-size:11px; font-weight:600; font-family:'Source Sans 3',sans-serif; text-transform:uppercase; letter-spacing:0.06em; background:#d4eaec; color:#1f5f64; padding:3px 9px; border-radius:20px; white-space:nowrap;">Salzkammergut / Alpine</span></td>
+            
+              <td style="padding:11px 14px; font-size:12px; text-align:center; color:#2B3033; white-space:nowrap;">🌙 Dinner</td></tr>
+            <tr style="border-bottom:1px solid #ede5d6; background:#faf6ed;">
+              <td style="padding:11px 10px; text-align:center; font-size:16px;">🌱🐟</td>
+              <td style="padding:11px 14px; font-size:13px; font-weight:700; font-family:'Fraunces',Georgia,serif;"><a href="https://claude.ai/new?q=I%27m%20traveling%20to%20Austria%27s%20Salzkammergut%20region%20and%20Salzburg.%20For%20the%20Austrian%20dish%20or%20drink%20%22Forelle%20/%20Saibling%22%2C%20please%3A%201%29%20Show%20me%20a%20photo%2C%202%29%20Give%20me%20the%20phonetic%20pronunciation%20written%20out%20for%20an%20English%20speaker%2C%203%29%20Give%20me%20a%20one-line%20description%20of%20what%20it%20is%2C%204%29%20Tell%20me%20how%20to%20order%20it%20%E2%80%94%20what%20to%20say%20to%20a%20waiter%20in%20German%2C%205%29%20Share%20one%20fun%20fact%20about%20it." target="_blank" style="color:#2B3033; text-decoration:none; border-bottom:1.5px dotted #8FA6AD; cursor:pointer;" title="Tap to open in Claude">Forelle / Saibling</a></td>
+              <td style="padding:11px 14px; font-size:13px; color:#2B3033;">Freshwater trout (Forelle) or Arctic char (Saibling) from the local lakes — grilled whole or pan-fried with brown butter and lemon. The defining dish of the lake district.</td>
+              <td style="padding:11px 14px;"><span style="font-size:11px; font-weight:600; font-family:'Source Sans 3',sans-serif; text-transform:uppercase; letter-spacing:0.06em; background:#d4eaec; color:#1f5f64; padding:3px 9px; border-radius:20px; white-space:nowrap;">Salzkammergut Local</span></td>
+            
+              <td style="padding:11px 14px; font-size:12px; text-align:center; color:#2B3033; white-space:nowrap;">🌙 Dinner<br><span style="font-size:10px;color:#8FA6AD;">or lunch</span></td></tr>
+            <tr style="border-bottom:1px solid #ede5d6;">
+              <td style="padding:11px 10px; text-align:center; font-size:16px;">🐄</td>
+              <td style="padding:11px 14px; font-size:13px; font-weight:700; font-family:'Fraunces',Georgia,serif;"><a href="https://claude.ai/new?q=I%27m%20traveling%20to%20Austria%27s%20Salzkammergut%20region%20and%20Salzburg.%20For%20the%20Austrian%20dish%20or%20drink%20%22Tafelspitz%22%2C%20please%3A%201%29%20Show%20me%20a%20photo%2C%202%29%20Give%20me%20the%20phonetic%20pronunciation%20written%20out%20for%20an%20English%20speaker%2C%203%29%20Give%20me%20a%20one-line%20description%20of%20what%20it%20is%2C%204%29%20Tell%20me%20how%20to%20order%20it%20%E2%80%94%20what%20to%20say%20to%20a%20waiter%20in%20German%2C%205%29%20Share%20one%20fun%20fact%20about%20it." target="_blank" style="color:#2B3033; text-decoration:none; border-bottom:1.5px dotted #8FA6AD; cursor:pointer;" title="Tap to open in Claude">Tafelspitz</a></td>
+              <td style="padding:11px 14px; font-size:13px; color:#2B3033;">Prime boiled beef simmered in broth with root vegetables, served with apple-horseradish and chive sauce. Elegant in its simplicity — a Sunday classic.</td>
+              <td style="padding:11px 14px;"><span style="font-size:11px; font-weight:600; font-family:'Source Sans 3',sans-serif; text-transform:uppercase; letter-spacing:0.06em; background:#F3E6D0; color:#7a5a20; padding:3px 9px; border-radius:20px; white-space:nowrap;">Austria-wide</span></td>
+            
+              <td style="padding:11px 14px; font-size:12px; text-align:center; color:#2B3033; white-space:nowrap;">🌙 Dinner</td></tr>
+            <tr style="border-bottom:1px solid #ede5d6; background:#faf6ed;">
+              <td style="padding:11px 10px; text-align:center; font-size:16px;">🐄🐓</td>
+              <td style="padding:11px 14px; font-size:13px; font-weight:700; font-family:'Fraunces',Georgia,serif;"><a href="https://claude.ai/new?q=I%27m%20traveling%20to%20Austria%27s%20Salzkammergut%20region%20and%20Salzburg.%20For%20the%20Austrian%20dish%20or%20drink%20%22Wiener%20Schnitzel%22%2C%20please%3A%201%29%20Show%20me%20a%20photo%2C%202%29%20Give%20me%20the%20phonetic%20pronunciation%20written%20out%20for%20an%20English%20speaker%2C%203%29%20Give%20me%20a%20one-line%20description%20of%20what%20it%20is%2C%204%29%20Tell%20me%20how%20to%20order%20it%20%E2%80%94%20what%20to%20say%20to%20a%20waiter%20in%20German%2C%205%29%20Share%20one%20fun%20fact%20about%20it." target="_blank" style="color:#2B3033; text-decoration:none; border-bottom:1.5px dotted #8FA6AD; cursor:pointer;" title="Tap to open in Claude">Wiener Schnitzel</a></td>
+              <td style="padding:11px 14px; font-size:13px; color:#2B3033;">Thin veal or pork cutlet, hammered flat and fried in a crisp, airy breadcrumb crust. Non-negotiable at least once. Served with lemon and lingonberry jam.</td>
+              <td style="padding:11px 14px;"><span style="font-size:11px; font-weight:600; font-family:'Source Sans 3',sans-serif; text-transform:uppercase; letter-spacing:0.06em; background:#F3E6D0; color:#7a5a20; padding:3px 9px; border-radius:20px; white-space:nowrap;">Austria-wide</span></td>
+            
+              <td style="padding:11px 14px; font-size:12px; text-align:center; color:#2B3033; white-space:nowrap;">☀️ Lunch<br><span style="font-size:10px;color:#8FA6AD;">or dinner</span></td></tr>
+            <tr style="border-bottom:1px solid #ede5d6;">
+              <td style="padding:11px 10px; text-align:center; font-size:16px;">🐄</td>
+              <td style="padding:11px 14px; font-size:13px; font-weight:700; font-family:'Fraunces',Georgia,serif;"><a href="https://claude.ai/new?q=I%27m%20traveling%20to%20Austria%27s%20Salzkammergut%20region%20and%20Salzburg.%20For%20the%20Austrian%20dish%20or%20drink%20%22Gulasch%22%2C%20please%3A%201%29%20Show%20me%20a%20photo%2C%202%29%20Give%20me%20the%20phonetic%20pronunciation%20written%20out%20for%20an%20English%20speaker%2C%203%29%20Give%20me%20a%20one-line%20description%20of%20what%20it%20is%2C%204%29%20Tell%20me%20how%20to%20order%20it%20%E2%80%94%20what%20to%20say%20to%20a%20waiter%20in%20German%2C%205%29%20Share%20one%20fun%20fact%20about%20it." target="_blank" style="color:#2B3033; text-decoration:none; border-bottom:1.5px dotted #8FA6AD; cursor:pointer;" title="Tap to open in Claude">Gulasch</a></td>
+              <td style="padding:11px 14px; font-size:13px; color:#2B3033;">Slow-braised beef in a paprika-rich sauce, served with bread dumplings or egg noodles. Hearty Central European comfort food — warming on a cooler alpine day.</td>
+              <td style="padding:11px 14px;"><span style="font-size:11px; font-weight:600; font-family:'Source Sans 3',sans-serif; text-transform:uppercase; letter-spacing:0.06em; background:#e8f0e4; color:#244A3A; padding:3px 9px; border-radius:20px; white-space:nowrap;">Central Europe</span></td>
+            
+              <td style="padding:11px 14px; font-size:12px; text-align:center; color:#2B3033; white-space:nowrap;">🌙 Dinner</td></tr>
+            <tr style="border-bottom:1px solid #ede5d6; background:#faf6ed;">
+              <td style="padding:11px 10px; text-align:center; font-size:16px;">🐖</td>
+              <td style="padding:11px 14px; font-size:13px; font-weight:700; font-family:'Fraunces',Georgia,serif;"><a href="https://claude.ai/new?q=I%27m%20traveling%20to%20Austria%27s%20Salzkammergut%20region%20and%20Salzburg.%20For%20the%20Austrian%20dish%20or%20drink%20%22Leberk%C3%A4se%20Semmel%22%2C%20please%3A%201%29%20Show%20me%20a%20photo%2C%202%29%20Give%20me%20the%20phonetic%20pronunciation%20written%20out%20for%20an%20English%20speaker%2C%203%29%20Give%20me%20a%20one-line%20description%20of%20what%20it%20is%2C%204%29%20Tell%20me%20how%20to%20order%20it%20%E2%80%94%20what%20to%20say%20to%20a%20waiter%20in%20German%2C%205%29%20Share%20one%20fun%20fact%20about%20it." target="_blank" style="color:#2B3033; text-decoration:none; border-bottom:1.5px dotted #8FA6AD; cursor:pointer;" title="Tap to open in Claude">Leberkäse Semmel</a></td>
+              <td style="padding:11px 14px; font-size:13px; color:#2B3033;">A thick slab of warm baked pork-and-beef loaf in a crusty roll — Austrian street food at its most honest. Eat it standing at a butcher counter or market stall.</td>
+              <td style="padding:11px 14px;"><span style="font-size:11px; font-weight:600; font-family:'Source Sans 3',sans-serif; text-transform:uppercase; letter-spacing:0.06em; background:#F3E6D0; color:#7a5a20; padding:3px 9px; border-radius:20px; white-space:nowrap;">Austria-wide</span></td>
+            
+              <td style="padding:11px 14px; font-size:12px; text-align:center; color:#2B3033; white-space:nowrap;">🌤️ Lunch<br><span style="font-size:10px;color:#8FA6AD;">or snack</span></td></tr>
+            <tr style="border-bottom:1px solid #ede5d6;">
+              <td style="padding:11px 10px; text-align:center; font-size:16px;">🐖</td>
+              <td style="padding:11px 14px; font-size:13px; font-weight:700; font-family:'Fraunces',Georgia,serif;"><a href="https://claude.ai/new?q=I%27m%20traveling%20to%20Austria%27s%20Salzkammergut%20region%20and%20Salzburg.%20For%20the%20Austrian%20dish%20or%20drink%20%22Bauernschmaus%22%2C%20please%3A%201%29%20Show%20me%20a%20photo%2C%202%29%20Give%20me%20the%20phonetic%20pronunciation%20written%20out%20for%20an%20English%20speaker%2C%203%29%20Give%20me%20a%20one-line%20description%20of%20what%20it%20is%2C%204%29%20Tell%20me%20how%20to%20order%20it%20%E2%80%94%20what%20to%20say%20to%20a%20waiter%20in%20German%2C%205%29%20Share%20one%20fun%20fact%20about%20it." target="_blank" style="color:#2B3033; text-decoration:none; border-bottom:1.5px dotted #8FA6AD; cursor:pointer;" title="Tap to open in Claude">Bauernschmaus</a></td>
+              <td style="padding:11px 14px; font-size:13px; color:#2B3033;">The farmer's platter — smoked pork, sausages, sauerkraut, and bread dumplings on one plate. A full meal in itself. Order it if you want one definitive taste of old Austria.</td>
+              <td style="padding:11px 14px;"><span style="font-size:11px; font-weight:600; font-family:'Source Sans 3',sans-serif; text-transform:uppercase; letter-spacing:0.06em; background:#F3E6D0; color:#7a5a20; padding:3px 9px; border-radius:20px; white-space:nowrap;">Austria-wide</span></td>
+            
+              <td style="padding:11px 14px; font-size:12px; text-align:center; color:#2B3033; white-space:nowrap;">🌙 Dinner</td></tr>
+            <tr style="border-bottom:1px solid #ede5d6; background:#faf6ed;">
+              <td style="padding:11px 10px; text-align:center; font-size:16px;">🌱</td>
+              <td style="padding:11px 14px; font-size:13px; font-weight:700; font-family:'Fraunces',Georgia,serif;"><a href="https://claude.ai/new?q=I%27m%20traveling%20to%20Austria%27s%20Salzkammergut%20region%20and%20Salzburg.%20For%20the%20Austrian%20dish%20or%20drink%20%22Krautstrudel%22%2C%20please%3A%201%29%20Show%20me%20a%20photo%2C%202%29%20Give%20me%20the%20phonetic%20pronunciation%20written%20out%20for%20an%20English%20speaker%2C%203%29%20Give%20me%20a%20one-line%20description%20of%20what%20it%20is%2C%204%29%20Tell%20me%20how%20to%20order%20it%20%E2%80%94%20what%20to%20say%20to%20a%20waiter%20in%20German%2C%205%29%20Share%20one%20fun%20fact%20about%20it." target="_blank" style="color:#2B3033; text-decoration:none; border-bottom:1.5px dotted #8FA6AD; cursor:pointer;" title="Tap to open in Claude">Krautstrudel</a></td>
+              <td style="padding:11px 14px; font-size:13px; color:#2B3033;">Savory strudel filled with braised cabbage, caraway, and sometimes mushrooms — flaky pastry, earthy filling. A solid vegetarian main in traditional Gasthäuser.</td>
+              <td style="padding:11px 14px;"><span style="font-size:11px; font-weight:600; font-family:'Source Sans 3',sans-serif; text-transform:uppercase; letter-spacing:0.06em; background:#F3E6D0; color:#7a5a20; padding:3px 9px; border-radius:20px; white-space:nowrap;">Austria-wide</span></td>
+            
+              <td style="padding:11px 14px; font-size:12px; text-align:center; color:#2B3033; white-space:nowrap;">☀️ Lunch<br><span style="font-size:10px;color:#8FA6AD;">or dinner</span></td></tr>
+            <tr style="border-bottom:1px solid #ede5d6;">
+              <td style="padding:11px 10px; text-align:center; font-size:16px;">🌱</td>
+              <td style="padding:11px 14px; font-size:13px; font-weight:700; font-family:'Fraunces',Georgia,serif;"><a href="https://claude.ai/new?q=I%27m%20traveling%20to%20Austria%27s%20Salzkammergut%20region%20and%20Salzburg.%20For%20the%20Austrian%20dish%20or%20drink%20%22Brettljause%22%2C%20please%3A%201%29%20Show%20me%20a%20photo%2C%202%29%20Give%20me%20the%20phonetic%20pronunciation%20written%20out%20for%20an%20English%20speaker%2C%203%29%20Give%20me%20a%20one-line%20description%20of%20what%20it%20is%2C%204%29%20Tell%20me%20how%20to%20order%20it%20%E2%80%94%20what%20to%20say%20to%20a%20waiter%20in%20German%2C%205%29%20Share%20one%20fun%20fact%20about%20it." target="_blank" style="color:#2B3033; text-decoration:none; border-bottom:1.5px dotted #8FA6AD; cursor:pointer;" title="Tap to open in Claude">Brettljause</a></td>
+              <td style="padding:11px 14px; font-size:13px; color:#2B3033;">Cold charcuterie and cheese board — bread, spreads, pickles, cured meats, regional cheeses. Light, casual, great for lunch. Jenny can build a plate around the cheese and bread.</td>
+              <td style="padding:11px 14px;"><span style="font-size:11px; font-weight:600; font-family:'Source Sans 3',sans-serif; text-transform:uppercase; letter-spacing:0.06em; background:#F3E6D0; color:#7a5a20; padding:3px 9px; border-radius:20px; white-space:nowrap;">Austria-wide</span></td>
+            
+              <td style="padding:11px 14px; font-size:12px; text-align:center; color:#2B3033; white-space:nowrap;">☀️ Lunch</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- SWEETS -->
+      <div style="margin-bottom:28px;">
+        <div style="font-size:13px; font-weight:600; text-transform:uppercase; letter-spacing:0.1em; font-family:'Source Sans 3',sans-serif; color:#244A3A; border-bottom:2px solid #fdf3d8; padding-bottom:8px; margin-bottom:0;">Sweets</div>
+        <table style="width:100%; border-collapse:collapse; margin-top:0;">
+          <thead>
+            <tr>
+              <th style="background:#FAF6ED; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; font-family:'Source Sans 3',sans-serif; padding:9px 14px; text-align:left; color:#5a5a50; border-bottom:1.5px solid #ddd5c4;">Dish</th>
+              <th style="background:#FAF6ED; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; font-family:'Source Sans 3',sans-serif; padding:9px 14px; text-align:left; color:#5a5a50; border-bottom:1.5px solid #ddd5c4;">Description</th>
+              <th style="background:#FAF6ED; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; font-family:'Source Sans 3',sans-serif; padding:9px 14px; text-align:left; color:#5a5a50; border-bottom:1.5px solid #ddd5c4;">Origin</th>
+              <th style="background:#FAF6ED; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; font-family:'Source Sans 3',sans-serif; padding:9px 14px; text-align:center; color:#5a5a50; border-bottom:1.5px solid #ddd5c4;">When</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="border-bottom:1px solid #ede5d6;">
+              <td style="padding:11px 14px; font-size:13px; font-weight:700; font-family:'Fraunces',Georgia,serif;"><a href="https://claude.ai/new?q=I%27m%20traveling%20to%20Austria%27s%20Salzkammergut%20region%20and%20Salzburg.%20For%20the%20Austrian%20dish%20or%20drink%20%22Salzburger%20Nockerl%22%2C%20please%3A%201%29%20Show%20me%20a%20photo%2C%202%29%20Give%20me%20the%20phonetic%20pronunciation%20written%20out%20for%20an%20English%20speaker%2C%203%29%20Give%20me%20a%20one-line%20description%20of%20what%20it%20is%2C%204%29%20Tell%20me%20how%20to%20order%20it%20%E2%80%94%20what%20to%20say%20to%20a%20waiter%20in%20German%2C%205%29%20Share%20one%20fun%20fact%20about%20it." target="_blank" style="color:#2B3033; text-decoration:none; border-bottom:1.5px dotted #8FA6AD; cursor:pointer;" title="Tap to open in Claude">Salzburger Nockerl</a></td>
+              <td style="padding:11px 14px; font-size:13px; color:#2B3033;">A towering, golden soufflé of egg whites and sugar — represents the three hills of Salzburg. Served immediately out of the oven. Order for two, share, and don't rush it.</td>
+              <td style="padding:11px 14px;"><span style="font-size:11px; font-weight:600; font-family:'Source Sans 3',sans-serif; text-transform:uppercase; letter-spacing:0.06em; background:#d4eaec; color:#1f5f64; padding:3px 9px; border-radius:20px; white-space:nowrap;">Salzburg Local</span></td>
+            
+              <td style="padding:11px 14px; font-size:12px; text-align:center; color:#2B3033; white-space:nowrap;">🍽️ Dessert</td></tr>
+            <tr style="border-bottom:1px solid #ede5d6; background:#faf6ed;">
+              <td style="padding:11px 14px; font-size:13px; font-weight:700; font-family:'Fraunces',Georgia,serif;"><a href="https://claude.ai/new?q=I%27m%20traveling%20to%20Austria%27s%20Salzkammergut%20region%20and%20Salzburg.%20For%20the%20Austrian%20dish%20or%20drink%20%22Kaiserschmarrn%22%2C%20please%3A%201%29%20Show%20me%20a%20photo%2C%202%29%20Give%20me%20the%20phonetic%20pronunciation%20written%20out%20for%20an%20English%20speaker%2C%203%29%20Give%20me%20a%20one-line%20description%20of%20what%20it%20is%2C%204%29%20Tell%20me%20how%20to%20order%20it%20%E2%80%94%20what%20to%20say%20to%20a%20waiter%20in%20German%2C%205%29%20Share%20one%20fun%20fact%20about%20it." target="_blank" style="color:#2B3033; text-decoration:none; border-bottom:1.5px dotted #8FA6AD; cursor:pointer;" title="Tap to open in Claude">Kaiserschmarrn</a></td>
+              <td style="padding:11px 14px; font-size:13px; color:#2B3033;">Torn, caramelized pancake dusted with powdered sugar and served with plum or lingonberry compote. Emperor Franz Joseph's favorite — light but filling.</td>
+              <td style="padding:11px 14px;"><span style="font-size:11px; font-weight:600; font-family:'Source Sans 3',sans-serif; text-transform:uppercase; letter-spacing:0.06em; background:#F3E6D0; color:#7a5a20; padding:3px 9px; border-radius:20px; white-space:nowrap;">Austria-wide</span></td>
+            
+              <td style="padding:11px 14px; font-size:12px; text-align:center; color:#2B3033; white-space:nowrap;">🍽️ Dessert<br><span style="font-size:10px;color:#8FA6AD;">or brunch</span></td></tr>
+            <tr style="border-bottom:1px solid #ede5d6;">
+              <td style="padding:11px 14px; font-size:13px; font-weight:700; font-family:'Fraunces',Georgia,serif;"><a href="https://claude.ai/new?q=I%27m%20traveling%20to%20Austria%27s%20Salzkammergut%20region%20and%20Salzburg.%20For%20the%20Austrian%20dish%20or%20drink%20%22Apfelstrudel%22%2C%20please%3A%201%29%20Show%20me%20a%20photo%2C%202%29%20Give%20me%20the%20phonetic%20pronunciation%20written%20out%20for%20an%20English%20speaker%2C%203%29%20Give%20me%20a%20one-line%20description%20of%20what%20it%20is%2C%204%29%20Tell%20me%20how%20to%20order%20it%20%E2%80%94%20what%20to%20say%20to%20a%20waiter%20in%20German%2C%205%29%20Share%20one%20fun%20fact%20about%20it." target="_blank" style="color:#2B3033; text-decoration:none; border-bottom:1.5px dotted #8FA6AD; cursor:pointer;" title="Tap to open in Claude">Apfelstrudel</a></td>
+              <td style="padding:11px 14px; font-size:13px; color:#2B3033;">Wafer-thin pastry wrapped around spiced apples, raisins, and breadcrumbs — served warm with vanilla sauce or whipped cream. The Austrian dessert benchmark.</td>
+              <td style="padding:11px 14px;"><span style="font-size:11px; font-weight:600; font-family:'Source Sans 3',sans-serif; text-transform:uppercase; letter-spacing:0.06em; background:#e8f0e4; color:#244A3A; padding:3px 9px; border-radius:20px; white-space:nowrap;">Central Europe</span></td>
+            
+              <td style="padding:11px 14px; font-size:12px; text-align:center; color:#2B3033; white-space:nowrap;">🥐 Pastry / Dessert</td></tr>
+            <tr style="border-bottom:1px solid #ede5d6; background:#faf6ed;">
+              <td style="padding:11px 14px; font-size:13px; font-weight:700; font-family:'Fraunces',Georgia,serif;"><a href="https://claude.ai/new?q=I%27m%20traveling%20to%20Austria%27s%20Salzkammergut%20region%20and%20Salzburg.%20For%20the%20Austrian%20dish%20or%20drink%20%22Sachertorte%22%2C%20please%3A%201%29%20Show%20me%20a%20photo%2C%202%29%20Give%20me%20the%20phonetic%20pronunciation%20written%20out%20for%20an%20English%20speaker%2C%203%29%20Give%20me%20a%20one-line%20description%20of%20what%20it%20is%2C%204%29%20Tell%20me%20how%20to%20order%20it%20%E2%80%94%20what%20to%20say%20to%20a%20waiter%20in%20German%2C%205%29%20Share%20one%20fun%20fact%20about%20it." target="_blank" style="color:#2B3033; text-decoration:none; border-bottom:1.5px dotted #8FA6AD; cursor:pointer;" title="Tap to open in Claude">Sachertorte</a></td>
+              <td style="padding:11px 14px; font-size:13px; color:#2B3033;">Dense chocolate cake layered with apricot jam and glazed in dark chocolate. Created in Vienna in 1832 — an icon. More Viennese than Salzburg but unavoidable.</td>
+              <td style="padding:11px 14px;"><span style="font-size:11px; font-weight:600; font-family:'Source Sans 3',sans-serif; text-transform:uppercase; letter-spacing:0.06em; background:#F3E6D0; color:#7a5a20; padding:3px 9px; border-radius:20px; white-space:nowrap;">Austria-wide</span></td>
+            
+              <td style="padding:11px 14px; font-size:12px; text-align:center; color:#2B3033; white-space:nowrap;">☕️ Café treat<br><span style="font-size:10px;color:#8FA6AD;">or dessert</span></td></tr>
+            <tr style="border-bottom:1px solid #ede5d6;">
+              <td style="padding:11px 14px; font-size:13px; font-weight:700; font-family:'Fraunces',Georgia,serif;"><a href="https://claude.ai/new?q=I%27m%20traveling%20to%20Austria%27s%20Salzkammergut%20region%20and%20Salzburg.%20For%20the%20Austrian%20dish%20or%20drink%20%22Mozartkugel%22%2C%20please%3A%201%29%20Show%20me%20a%20photo%2C%202%29%20Give%20me%20the%20phonetic%20pronunciation%20written%20out%20for%20an%20English%20speaker%2C%203%29%20Give%20me%20a%20one-line%20description%20of%20what%20it%20is%2C%204%29%20Tell%20me%20how%20to%20order%20it%20%E2%80%94%20what%20to%20say%20to%20a%20waiter%20in%20German%2C%205%29%20Share%20one%20fun%20fact%20about%20it." target="_blank" style="color:#2B3033; text-decoration:none; border-bottom:1.5px dotted #8FA6AD; cursor:pointer;" title="Tap to open in Claude">Mozartkugel</a></td>
+              <td style="padding:11px 14px; font-size:13px; color:#2B3033;">Pistachio marzipan and nougat ball enrobed in dark chocolate. Named for Mozart, made since 1890. Buy the original Reber or Fürst version — not the mass-produced supermarket kind.</td>
+              <td style="padding:11px 14px;"><span style="font-size:11px; font-weight:600; font-family:'Source Sans 3',sans-serif; text-transform:uppercase; letter-spacing:0.06em; background:#d4eaec; color:#1f5f64; padding:3px 9px; border-radius:20px; white-space:nowrap;">Salzburg Local</span></td>
+            
+              <td style="padding:11px 14px; font-size:12px; text-align:center; color:#2B3033; white-space:nowrap;">🎁 Souvenir / snack</td></tr>
+            <tr style="border-bottom:1px solid #ede5d6; background:#faf6ed;">
+              <td style="padding:11px 14px; font-size:13px; font-weight:700; font-family:'Fraunces',Georgia,serif;"><a href="https://claude.ai/new?q=I%27m%20traveling%20to%20Austria%27s%20Salzkammergut%20region%20and%20Salzburg.%20For%20the%20Austrian%20dish%20or%20drink%20%22Kipferl%22%2C%20please%3A%201%29%20Show%20me%20a%20photo%2C%202%29%20Give%20me%20the%20phonetic%20pronunciation%20written%20out%20for%20an%20English%20speaker%2C%203%29%20Give%20me%20a%20one-line%20description%20of%20what%20it%20is%2C%204%29%20Tell%20me%20how%20to%20order%20it%20%E2%80%94%20what%20to%20say%20to%20a%20waiter%20in%20German%2C%205%29%20Share%20one%20fun%20fact%20about%20it." target="_blank" style="color:#2B3033; text-decoration:none; border-bottom:1.5px dotted #8FA6AD; cursor:pointer;" title="Tap to open in Claude">Kipferl</a></td>
+              <td style="padding:11px 14px; font-size:13px; color:#2B3033;">The crescent-shaped ancestor of the croissant — buttery, slightly denser, eaten plain or with jam. Found at every bakery and coffeehouse. The default Austrian breakfast pastry.</td>
+              <td style="padding:11px 14px;"><span style="font-size:11px; font-weight:600; font-family:'Source Sans 3',sans-serif; text-transform:uppercase; letter-spacing:0.06em; background:#F3E6D0; color:#7a5a20; padding:3px 9px; border-radius:20px; white-space:nowrap;">Austria-wide</span></td>
+              <td style="padding:11px 14px; font-size:12px; text-align:center; color:#2B3033; white-space:nowrap;">🥐 Breakfast pastry</td>
+            </tr>
+            <tr style="border-bottom:1px solid #ede5d6;">
+              <td style="padding:11px 14px; font-size:13px; font-weight:700; font-family:'Fraunces',Georgia,serif;"><a href="https://claude.ai/new?q=I%27m%20traveling%20to%20Austria%27s%20Salzkammergut%20region%20and%20Salzburg.%20For%20the%20Austrian%20dish%20or%20drink%20%22Buchteln%22%2C%20please%3A%201%29%20Show%20me%20a%20photo%2C%202%29%20Give%20me%20the%20phonetic%20pronunciation%20written%20out%20for%20an%20English%20speaker%2C%203%29%20Give%20me%20a%20one-line%20description%20of%20what%20it%20is%2C%204%29%20Tell%20me%20how%20to%20order%20it%20%E2%80%94%20what%20to%20say%20to%20a%20waiter%20in%20German%2C%205%29%20Share%20one%20fun%20fact%20about%20it." target="_blank" style="color:#2B3033; text-decoration:none; border-bottom:1.5px dotted #8FA6AD; cursor:pointer;" title="Tap to open in Claude">Buchteln</a></td>
+              <td style="padding:11px 14px; font-size:13px; color:#2B3033;">Soft pillowy yeast rolls baked together in a pan, filled with plum jam or poppy seed paste. Served warm. A weekend breakfast classic — comforting and deeply homey.</td>
+              <td style="padding:11px 14px;"><span style="font-size:11px; font-weight:600; font-family:'Source Sans 3',sans-serif; text-transform:uppercase; letter-spacing:0.06em; background:#F3E6D0; color:#7a5a20; padding:3px 9px; border-radius:20px; white-space:nowrap;">Austria-wide</span></td>
+              <td style="padding:11px 14px; font-size:12px; text-align:center; color:#2B3033; white-space:nowrap;">🥐 Breakfast pastry</td>
+            </tr>
+            <tr style="border-bottom:1px solid #ede5d6; background:#faf6ed;">
+              <td style="padding:11px 14px; font-size:13px; font-weight:700; font-family:'Fraunces',Georgia,serif;"><a href="https://claude.ai/new?q=I%27m%20traveling%20to%20Austria%27s%20Salzkammergut%20region%20and%20Salzburg.%20For%20the%20Austrian%20dish%20or%20drink%20%22Germkn%C3%B6del%22%2C%20please%3A%201%29%20Show%20me%20a%20photo%2C%202%29%20Give%20me%20the%20phonetic%20pronunciation%20written%20out%20for%20an%20English%20speaker%2C%203%29%20Give%20me%20a%20one-line%20description%20of%20what%20it%20is%2C%204%29%20Tell%20me%20how%20to%20order%20it%20%E2%80%94%20what%20to%20say%20to%20a%20waiter%20in%20German%2C%205%29%20Share%20one%20fun%20fact%20about%20it." target="_blank" style="color:#2B3033; text-decoration:none; border-bottom:1.5px dotted #8FA6AD; cursor:pointer;" title="Tap to open in Claude">Germknödel</a></td>
+              <td style="padding:11px 14px; font-size:13px; color:#2B3033;">Large steamed yeast dumpling filled with plum jam, topped with poppy seeds and melted butter. Alpine and hearty — more lake district than city coffeehouse. Straddles breakfast and dessert.</td>
+              <td style="padding:11px 14px;"><span style="font-size:11px; font-weight:600; font-family:'Source Sans 3',sans-serif; text-transform:uppercase; letter-spacing:0.06em; background:#d4eaec; color:#1f5f64; padding:3px 9px; border-radius:20px; white-space:nowrap;">Salzkammergut / Alpine</span></td>
+              <td style="padding:11px 14px; font-size:12px; text-align:center; color:#2B3033; white-space:nowrap;">🥐 Breakfast<br><span style="font-size:10px;color:#8FA6AD;">or dessert</span></td>
+            </tr>
+            <tr style="border-bottom:1px solid #ede5d6;">
+              <td style="padding:11px 14px; font-size:13px; font-weight:700; font-family:'Fraunces',Georgia,serif;"><a href="https://claude.ai/new?q=I%27m%20traveling%20to%20Austria%27s%20Salzkammergut%20region%20and%20Salzburg.%20For%20the%20Austrian%20dish%20or%20drink%20%22Mohnstrudel%22%2C%20please%3A%201%29%20Show%20me%20a%20photo%2C%202%29%20Give%20me%20the%20phonetic%20pronunciation%20written%20out%20for%20an%20English%20speaker%2C%203%29%20Give%20me%20a%20one-line%20description%20of%20what%20it%20is%2C%204%29%20Tell%20me%20how%20to%20order%20it%20%E2%80%94%20what%20to%20say%20to%20a%20waiter%20in%20German%2C%205%29%20Share%20one%20fun%20fact%20about%20it." target="_blank" style="color:#2B3033; text-decoration:none; border-bottom:1.5px dotted #8FA6AD; cursor:pointer;" title="Tap to open in Claude">Mohnstrudel</a></td>
+              <td style="padding:11px 14px; font-size:13px; color:#2B3033;">Poppy seed strudel — wafer-thin pastry filled with ground poppy seeds, sugar, and lemon zest. Sweeter sibling to Apfelstrudel. Common at bakeries throughout Austria.</td>
+              <td style="padding:11px 14px;"><span style="font-size:11px; font-weight:600; font-family:'Source Sans 3',sans-serif; text-transform:uppercase; letter-spacing:0.06em; background:#F3E6D0; color:#7a5a20; padding:3px 9px; border-radius:20px; white-space:nowrap;">Austria-wide</span></td>
+              <td style="padding:11px 14px; font-size:12px; text-align:center; color:#2B3033; white-space:nowrap;">🥐 Pastry / Dessert</td>
+            </tr>
+            <tr style="border-bottom:1px solid #ede5d6; background:#faf6ed;">
+              <td style="padding:11px 14px; font-size:13px; font-weight:700; font-family:'Fraunces',Georgia,serif;"><a href="https://claude.ai/new?q=I%27m%20traveling%20to%20Austria%27s%20Salzkammergut%20region%20and%20Salzburg.%20For%20the%20Austrian%20dish%20or%20drink%20%22Vanillekipferl%22%2C%20please%3A%201%29%20Show%20me%20a%20photo%2C%202%29%20Give%20me%20the%20phonetic%20pronunciation%20written%20out%20for%20an%20English%20speaker%2C%203%29%20Give%20me%20a%20one-line%20description%20of%20what%20it%20is%2C%204%29%20Tell%20me%20how%20to%20order%20it%20%E2%80%94%20what%20to%20say%20to%20a%20waiter%20in%20German%2C%205%29%20Share%20one%20fun%20fact%20about%20it." target="_blank" style="color:#2B3033; text-decoration:none; border-bottom:1.5px dotted #8FA6AD; cursor:pointer;" title="Tap to open in Claude">Vanillekipferl</a></td>
+              <td style="padding:11px 14px; font-size:13px; color:#2B3033;">Crescent-shaped shortbread dusted in vanilla sugar — delicate, melt-in-the-mouth, lightly nutty. Technically a Christmas cookie but sold year-round in Salzburg bakeries and shops.</td>
+              <td style="padding:11px 14px;"><span style="font-size:11px; font-weight:600; font-family:'Source Sans 3',sans-serif; text-transform:uppercase; letter-spacing:0.06em; background:#F3E6D0; color:#7a5a20; padding:3px 9px; border-radius:20px; white-space:nowrap;">Austria-wide</span></td>
+              <td style="padding:11px 14px; font-size:12px; text-align:center; color:#2B3033; white-space:nowrap;">🎁 Bakery snack</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- CHEESES -->
+      <div style="margin-bottom:28px;">
+        <div style="font-size:13px; font-weight:600; text-transform:uppercase; letter-spacing:0.1em; font-family:'Source Sans 3',sans-serif; color:#244A3A; border-bottom:2px solid #F3E6D0; padding-bottom:8px; margin-bottom:0;">Cheeses</div>
+        <table style="width:100%; border-collapse:collapse; margin-top:0;">
+          <thead>
+            <tr>
+              <th style="background:#FAF6ED; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; font-family:'Source Sans 3',sans-serif; padding:9px 14px; text-align:left; color:#5a5a50; border-bottom:1.5px solid #ddd5c4;">Cheese</th>
+              <th style="background:#FAF6ED; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; font-family:'Source Sans 3',sans-serif; padding:9px 14px; text-align:left; color:#5a5a50; border-bottom:1.5px solid #ddd5c4;">Description</th>
+              <th style="background:#FAF6ED; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; font-family:'Source Sans 3',sans-serif; padding:9px 14px; text-align:left; color:#5a5a50; border-bottom:1.5px solid #ddd5c4;">Origin</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="border-bottom:1px solid #ede5d6;">
+              <td style="padding:11px 14px; font-size:13px; font-weight:700; font-family:'Fraunces',Georgia,serif;"><a href="https://claude.ai/new?q=I%27m%20traveling%20to%20Austria%27s%20Salzkammergut%20region%20and%20Salzburg.%20For%20the%20Austrian%20dish%20or%20drink%20%22Bergk%C3%A4se%22%2C%20please%3A%201%29%20Show%20me%20a%20photo%2C%202%29%20Give%20me%20the%20phonetic%20pronunciation%20written%20out%20for%20an%20English%20speaker%2C%203%29%20Give%20me%20a%20one-line%20description%20of%20what%20it%20is%2C%204%29%20Tell%20me%20how%20to%20order%20it%20%E2%80%94%20what%20to%20say%20to%20a%20waiter%20in%20German%2C%205%29%20Share%20one%20fun%20fact%20about%20it." target="_blank" style="color:#2B3033; text-decoration:none; border-bottom:1.5px dotted #8FA6AD; cursor:pointer;" title="Tap to open in Claude">Bergkäse</a></td>
+              <td style="padding:11px 14px; font-size:13px; color:#2B3033;">Austria's alpine workhorse — semi-hard, unpasteurized cow's milk cheese aged in mountain cellars. Nutty, grassy, and subtly sweet. Think Gruyère's Austrian cousin. Ubiquitous on cheese boards and melted into dishes.</td>
+              <td style="padding:11px 14px;"><span style="font-size:11px; font-weight:600; font-family:'Source Sans 3',sans-serif; text-transform:uppercase; letter-spacing:0.06em; background:#d4eaec; color:#1f5f64; padding:3px 9px; border-radius:20px; white-space:nowrap;">Salzkammergut / Alpine</span></td>
+            </tr>
+            <tr style="border-bottom:1px solid #ede5d6; background:#faf6ed;">
+              <td style="padding:11px 14px; font-size:13px; font-weight:700; font-family:'Fraunces',Georgia,serif;"><a href="https://claude.ai/new?q=I%27m%20traveling%20to%20Austria%27s%20Salzkammergut%20region%20and%20Salzburg.%20For%20the%20Austrian%20dish%20or%20drink%20%22Mondseer%22%2C%20please%3A%201%29%20Show%20me%20a%20photo%2C%202%29%20Give%20me%20the%20phonetic%20pronunciation%20written%20out%20for%20an%20English%20speaker%2C%203%29%20Give%20me%20a%20one-line%20description%20of%20what%20it%20is%2C%204%29%20Tell%20me%20how%20to%20order%20it%20%E2%80%94%20what%20to%20say%20to%20a%20waiter%20in%20German%2C%205%29%20Share%20one%20fun%20fact%20about%20it." target="_blank" style="color:#2B3033; text-decoration:none; border-bottom:1.5px dotted #8FA6AD; cursor:pointer;" title="Tap to open in Claude">Mondseer</a></td>
+              <td style="padding:11px 14px; font-size:13px; color:#2B3033;">Semi-soft washed-rind cheese named after Mondsee — 20 minutes from St. Wolfgang. Recipe dates to 1818, mild but distinctly flavored, slightly pungent rind. As local as it gets for your trip.</td>
+              <td style="padding:11px 14px;"><span style="font-size:11px; font-weight:600; font-family:'Source Sans 3',sans-serif; text-transform:uppercase; letter-spacing:0.06em; background:#d4eaec; color:#1f5f64; padding:3px 9px; border-radius:20px; white-space:nowrap;">Salzkammergut Local</span></td>
+            </tr>
+            <tr style="border-bottom:1px solid #ede5d6;">
+              <td style="padding:11px 14px; font-size:13px; font-weight:700; font-family:'Fraunces',Georgia,serif;"><a href="https://claude.ai/new?q=I%27m%20traveling%20to%20Austria%27s%20Salzkammergut%20region%20and%20Salzburg.%20For%20the%20Austrian%20dish%20or%20drink%20%22Alpk%C3%A4se%22%2C%20please%3A%201%29%20Show%20me%20a%20photo%2C%202%29%20Give%20me%20the%20phonetic%20pronunciation%20written%20out%20for%20an%20English%20speaker%2C%203%29%20Give%20me%20a%20one-line%20description%20of%20what%20it%20is%2C%204%29%20Tell%20me%20how%20to%20order%20it%20%E2%80%94%20what%20to%20say%20to%20a%20waiter%20in%20German%2C%205%29%20Share%20one%20fun%20fact%20about%20it." target="_blank" style="color:#2B3033; text-decoration:none; border-bottom:1.5px dotted #8FA6AD; cursor:pointer;" title="Tap to open in Claude">Alpkäse</a></td>
+              <td style="padding:11px 14px; font-size:13px; color:#2B3033;">Made only in summer when cows graze at altitude — you're visiting at the tail end of production season. Flavors of wild herbs and alpine flowers. More complex than Bergkäse, more seasonal. Seek it out at farm shops.</td>
+              <td style="padding:11px 14px;"><span style="font-size:11px; font-weight:600; font-family:'Source Sans 3',sans-serif; text-transform:uppercase; letter-spacing:0.06em; background:#d4eaec; color:#1f5f64; padding:3px 9px; border-radius:20px; white-space:nowrap;">Salzkammergut / Alpine</span></td>
+            </tr>
+            <tr style="border-bottom:1px solid #ede5d6; background:#faf6ed;">
+              <td style="padding:11px 14px; font-size:13px; font-weight:700; font-family:'Fraunces',Georgia,serif;"><a href="https://claude.ai/new?q=I%27m%20traveling%20to%20Austria%27s%20Salzkammergut%20region%20and%20Salzburg.%20For%20the%20Austrian%20dish%20or%20drink%20%22Tiroler%20Grauk%C3%A4se%22%2C%20please%3A%201%29%20Show%20me%20a%20photo%2C%202%29%20Give%20me%20the%20phonetic%20pronunciation%20written%20out%20for%20an%20English%20speaker%2C%203%29%20Give%20me%20a%20one-line%20description%20of%20what%20it%20is%2C%204%29%20Tell%20me%20how%20to%20order%20it%20%E2%80%94%20what%20to%20say%20to%20a%20waiter%20in%20German%2C%205%29%20Share%20one%20fun%20fact%20about%20it." target="_blank" style="color:#2B3033; text-decoration:none; border-bottom:1.5px dotted #8FA6AD; cursor:pointer;" title="Tap to open in Claude">Tiroler Graukäse</a></td>
+              <td style="padding:11px 14px; font-size:13px; color:#2B3033;">One of Austria's oldest cheeses — low-fat, no rennet, sharp and slightly sour with a pungent edge. Genuinely unusual. Not for everyone, but worth a small taste. Find it at delis and farm shops.</td>
+              <td style="padding:11px 14px;"><span style="font-size:11px; font-weight:600; font-family:'Source Sans 3',sans-serif; text-transform:uppercase; letter-spacing:0.06em; background:#F3E6D0; color:#7a5a20; padding:3px 9px; border-radius:20px; white-space:nowrap;">Austria-wide</span></td>
+            </tr>
+          </tbody>
+        </table>
+        <div style="font-size:11px; color:#8FA6AD; padding:10px 4px; font-family:'Source Sans 3',sans-serif;">Look for <strong style="color:#2B3033;">Heumilchkäse</strong> on packaging — means the cheese is made from hay-fed cows (no silage). Quality signal worth recognizing. Best cheese sources: EISL Bio-Hofladen farm shop near Abersee (~10 min from St. Wolfgang) · Grünmarkt in Salzburg.</div>
+      </div>
+
+      <!-- DRINKS -->
+      <div>
+        <div style="font-size:13px; font-weight:600; text-transform:uppercase; letter-spacing:0.1em; font-family:'Source Sans 3',sans-serif; color:#244A3A; border-bottom:2px solid #e8d5b0; padding-bottom:8px; margin-bottom:0;">Coffee &amp; Drinks</div>
+        <table style="width:100%; border-collapse:collapse; margin-top:0;">
+          <thead>
+            <tr>
+              <th style="background:#FAF6ED; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; font-family:'Source Sans 3',sans-serif; padding:9px 14px; text-align:left; color:#5a5a50; border-bottom:1.5px solid #ddd5c4;">Drink</th>
+              <th style="background:#FAF6ED; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; font-family:'Source Sans 3',sans-serif; padding:9px 14px; text-align:left; color:#5a5a50; border-bottom:1.5px solid #ddd5c4;">Description</th>
+              <th style="background:#FAF6ED; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; font-family:'Source Sans 3',sans-serif; padding:9px 14px; text-align:left; color:#5a5a50; border-bottom:1.5px solid #ddd5c4;">Type</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="border-bottom:1px solid #ede5d6;">
+              <td style="padding:11px 14px; font-size:13px; font-weight:700; font-family:'Fraunces',Georgia,serif;"><a href="https://claude.ai/new?q=I%27m%20traveling%20to%20Austria%27s%20Salzkammergut%20region%20and%20Salzburg.%20For%20the%20Austrian%20dish%20or%20drink%20%22Melange%22%2C%20please%3A%201%29%20Show%20me%20a%20photo%2C%202%29%20Give%20me%20the%20phonetic%20pronunciation%20written%20out%20for%20an%20English%20speaker%2C%203%29%20Give%20me%20a%20one-line%20description%20of%20what%20it%20is%2C%204%29%20Tell%20me%20how%20to%20order%20it%20%E2%80%94%20what%20to%20say%20to%20a%20waiter%20in%20German%2C%205%29%20Share%20one%20fun%20fact%20about%20it." target="_blank" style="color:#2B3033; text-decoration:none; border-bottom:1.5px dotted #8FA6AD; cursor:pointer;" title="Tap to open in Claude">Melange</a></td>
+              <td style="padding:11px 14px; font-size:13px; color:#2B3033;">Austria's version of a cappuccino — espresso topped with steamed milk and a cloud of milk foam. The default coffeehouse order. Order one at Café Tomaselli in Salzburg.</td>
+              <td style="padding:11px 14px;"><span style="font-size:11px; font-weight:600; font-family:'Source Sans 3',sans-serif; text-transform:uppercase; letter-spacing:0.06em; background:#F3E6D0; color:#7a5a20; padding:3px 9px; border-radius:20px;">☕️</span></td>
+            </tr>
+            <tr style="border-bottom:1px solid #ede5d6; background:#faf6ed;">
+              <td style="padding:11px 14px; font-size:13px; font-weight:700; font-family:'Fraunces',Georgia,serif;"><a href="https://claude.ai/new?q=I%27m%20traveling%20to%20Austria%27s%20Salzkammergut%20region%20and%20Salzburg.%20For%20the%20Austrian%20dish%20or%20drink%20%22Einsp%C3%A4nner%22%2C%20please%3A%201%29%20Show%20me%20a%20photo%2C%202%29%20Give%20me%20the%20phonetic%20pronunciation%20written%20out%20for%20an%20English%20speaker%2C%203%29%20Give%20me%20a%20one-line%20description%20of%20what%20it%20is%2C%204%29%20Tell%20me%20how%20to%20order%20it%20%E2%80%94%20what%20to%20say%20to%20a%20waiter%20in%20German%2C%205%29%20Share%20one%20fun%20fact%20about%20it." target="_blank" style="color:#2B3033; text-decoration:none; border-bottom:1.5px dotted #8FA6AD; cursor:pointer;" title="Tap to open in Claude">Einspänner</a></td>
+              <td style="padding:11px 14px; font-size:13px; color:#2B3033;">Strong black coffee served in a glass, topped generously with unsweetened whipped cream. Sip through the cream — don't stir. A Viennese classic that turns up across Austria.</td>
+              <td style="padding:11px 14px;"><span style="font-size:11px; font-weight:600; font-family:'Source Sans 3',sans-serif; text-transform:uppercase; letter-spacing:0.06em; background:#F3E6D0; color:#7a5a20; padding:3px 9px; border-radius:20px;">☕️</span></td>
+            </tr>
+            <tr style="border-bottom:1px solid #ede5d6;">
+              <td style="padding:11px 14px; font-size:13px; font-weight:700; font-family:'Fraunces',Georgia,serif;"><a href="https://claude.ai/new?q=I%27m%20traveling%20to%20Austria%27s%20Salzkammergut%20region%20and%20Salzburg.%20For%20the%20Austrian%20dish%20or%20drink%20%22Verl%C3%A4ngerter%22%2C%20please%3A%201%29%20Show%20me%20a%20photo%2C%202%29%20Give%20me%20the%20phonetic%20pronunciation%20written%20out%20for%20an%20English%20speaker%2C%203%29%20Give%20me%20a%20one-line%20description%20of%20what%20it%20is%2C%204%29%20Tell%20me%20how%20to%20order%20it%20%E2%80%94%20what%20to%20say%20to%20a%20waiter%20in%20German%2C%205%29%20Share%20one%20fun%20fact%20about%20it." target="_blank" style="color:#2B3033; text-decoration:none; border-bottom:1.5px dotted #8FA6AD; cursor:pointer;" title="Tap to open in Claude">Verlängerter</a></td>
+              <td style="padding:11px 14px; font-size:13px; color:#2B3033;">A "lengthened" espresso — single shot diluted with hot water and a splash of milk. Milder than a Melange, good for a slow morning read at an outdoor table.</td>
+              <td style="padding:11px 14px;"><span style="font-size:11px; font-weight:600; font-family:'Source Sans 3',sans-serif; text-transform:uppercase; letter-spacing:0.06em; background:#F3E6D0; color:#7a5a20; padding:3px 9px; border-radius:20px;">☕️</span></td>
+            </tr>
+            <tr style="border-bottom:1px solid #ede5d6; background:#faf6ed;">
+              <td style="padding:11px 14px; font-size:13px; font-weight:700; font-family:'Fraunces',Georgia,serif;"><a href="https://claude.ai/new?q=I%27m%20traveling%20to%20Austria%27s%20Salzkammergut%20region%20and%20Salzburg.%20For%20the%20Austrian%20dish%20or%20drink%20%22Sturm%22%2C%20please%3A%201%29%20Show%20me%20a%20photo%2C%202%29%20Give%20me%20the%20phonetic%20pronunciation%20written%20out%20for%20an%20English%20speaker%2C%203%29%20Give%20me%20a%20one-line%20description%20of%20what%20it%20is%2C%204%29%20Tell%20me%20how%20to%20order%20it%20%E2%80%94%20what%20to%20say%20to%20a%20waiter%20in%20German%2C%205%29%20Share%20one%20fun%20fact%20about%20it." target="_blank" style="color:#2B3033; text-decoration:none; border-bottom:1.5px dotted #8FA6AD; cursor:pointer;" title="Tap to open in Claude">Sturm</a></td>
+              <td style="padding:11px 14px; font-size:13px; color:#2B3033;">Partially fermented new wine — hazy, lightly fizzy, sweet but with early alcohol. Only available in September and October during the harvest. You're visiting at exactly the right time. Served in Gasthäuser and wine bars.</td>
+              <td style="padding:11px 14px;"><span style="font-size:11px; font-weight:600; font-family:'Source Sans 3',sans-serif; text-transform:uppercase; letter-spacing:0.06em; background:#d4eaec; color:#1f5f64; padding:3px 9px; border-radius:20px;">🍷</span></td>
+            </tr>
+            <tr style="border-bottom:1px solid #ede5d6;">
+              <td style="padding:11px 14px; font-size:13px; font-weight:700; font-family:'Fraunces',Georgia,serif;"><a href="https://claude.ai/new?q=I%27m%20traveling%20to%20Austria%27s%20Salzkammergut%20region%20and%20Salzburg.%20For%20the%20Austrian%20dish%20or%20drink%20%22Gr%C3%BCner%20Veltliner%22%2C%20please%3A%201%29%20Show%20me%20a%20photo%2C%202%29%20Give%20me%20the%20phonetic%20pronunciation%20written%20out%20for%20an%20English%20speaker%2C%203%29%20Give%20me%20a%20one-line%20description%20of%20what%20it%20is%2C%204%29%20Tell%20me%20how%20to%20order%20it%20%E2%80%94%20what%20to%20say%20to%20a%20waiter%20in%20German%2C%205%29%20Share%20one%20fun%20fact%20about%20it." target="_blank" style="color:#2B3033; text-decoration:none; border-bottom:1.5px dotted #8FA6AD; cursor:pointer;" title="Tap to open in Claude">Grüner Veltliner</a></td>
+              <td style="padding:11px 14px; font-size:13px; color:#2B3033;">Austria's signature white wine — crisp, dry, with a characteristic white pepper finish. Light enough for an afternoon glass on the hotel terrace. Pairs well with lake fish.</td>
+              <td style="padding:11px 14px;"><span style="font-size:11px; font-weight:600; font-family:'Source Sans 3',sans-serif; text-transform:uppercase; letter-spacing:0.06em; background:#F3E6D0; color:#7a5a20; padding:3px 9px; border-radius:20px;">🍷</span></td>
+            </tr>
+            <tr style="border-bottom:1px solid #ede5d6; background:#faf6ed;">
+              <td style="padding:11px 14px; font-size:13px; font-weight:700; font-family:'Fraunces',Georgia,serif;"><a href="https://claude.ai/new?q=I%27m%20traveling%20to%20Austria%27s%20Salzkammergut%20region%20and%20Salzburg.%20For%20the%20Austrian%20dish%20or%20drink%20%22Augustiner%20M%C3%A4rzen%22%2C%20please%3A%201%29%20Show%20me%20a%20photo%2C%202%29%20Give%20me%20the%20phonetic%20pronunciation%20written%20out%20for%20an%20English%20speaker%2C%203%29%20Give%20me%20a%20one-line%20description%20of%20what%20it%20is%2C%204%29%20Tell%20me%20how%20to%20order%20it%20%E2%80%94%20what%20to%20say%20to%20a%20waiter%20in%20German%2C%205%29%20Share%20one%20fun%20fact%20about%20it." target="_blank" style="color:#2B3033; text-decoration:none; border-bottom:1.5px dotted #8FA6AD; cursor:pointer;" title="Tap to open in Claude">Augustiner Märzen</a></td>
+              <td style="padding:11px 14px; font-size:13px; color:#2B3033;">Unfiltered lager brewed by Salzburg's Augustiner monks since 1621 — served from wooden kegs in ceramic mugs at the Augustinerbräu beer garden. One of the great beer experiences in Austria.</td>
+              <td style="padding:11px 14px;"><span style="font-size:11px; font-weight:600; font-family:'Source Sans 3',sans-serif; text-transform:uppercase; letter-spacing:0.06em; background:#d4eaec; color:#1f5f64; padding:3px 9px; border-radius:20px;">🍺</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- DOCS & CHECKLIST -->
+<div class="section" id="section-docs">
+  <div class="section-header" onclick="toggleSection('docs')">
+    <div class="section-title">
+      <div class="section-icon docs">📋</div>
+      Documents & Checklist
+    </div>
+    <span class="section-toggle open" id="toggle-docs">▾</span>
+  </div>
+  <div class="section-body" id="body-docs">
+    <table>
+      <thead>
+        <tr>
+          <th>Item</th>
+          <th>Owner</th>
+          <th>Status</th>
+          <th>Notes</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="docs-tbody"></tbody>
+    </table>
+    <button class="add-row" onclick="openModal('docs')">+ Add checklist item</button>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModalOnOverlay(event)">
+  <div class="modal" id="modalBox">
+    <h2 id="modalTitle">Add Item</h2>
+    <div id="modalFields"></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveItem()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentSection = null;
+let editIndex = null;
+
+const defaultData = {
+  flights: [
+    { col1: "RDU → FRA → SZG", col2: "Sat Aug 29 · Depart 3:40pm RDU → Arrive 9:25am SZG (+1 day, Aug 30)", col3: "Lufthansa · Ref: CJYE78 · via Frankfurt (2h 35m) · 11h 45m total", col4: "confirmed", col5: "Economy. Arrives Aug 30 — aligns with 10:30am Alamo pickup." },
+    { col1: "SZG → FRA → RDU", col2: "Tue Sep 8 · Depart 6:00am SZG → Arrive 1:45pm RDU", col3: "Lufthansa · Ref: CJYE78 · via Frankfurt (3h 20m) · 13h 45m total", col4: "confirmed", col5: "Economy. Day after Wolf-Dietrich checkout (Sep 8). Early departure — plan ahead." }
+  ],
+  hotels: [
+    { col1: "Hotel Margaretha (Strandhotel)", col2: "Aug 30 – Sep 5, 2026 (6 nights)", col3: "Lake Wolfgang Family Room — 2 separate bedrooms", col4: "$443/night incl. breakfast", col5: "Contact: Wolfgang Vogler +43-6138-2379 (WhatsApp) · Private beach, sauna, jacuzzi · Due ~Aug 23, 2026", col6: "https://www.hotel-margaretha.at", col7: "Markt 67, 5360 Sankt Wolfgang" },
+    { col1: "Wolf-Dietrich Altstadthotel", col2: "Sep 5 – Sep 8, 2026 (3 nights)", col3: "Family Suite", col4: "$346/night (non-refundable)", col5: "Confirmation #108224 · Total paid $1,061 (incl. tourist tax) · Breakfast not included · +43-662-871275", col6: "https://www.wolf-dietrich.at", col7: "Wolf-Dietrich-Straße 7, 5020 Salzburg" }
+  ],
+  transport: [
+    { col1: "Alamo — Intermediate Car (KIA XCEED or similar)", col2: "Aug 30 (10:30am) – Sep 5 (7:00pm)", col3: "Alamo / Salzburg Airport W.A. Mozart", col4: "confirmed", col5: "Confirmation #1693329495COUNT · Trip ID: 1017369668 · Total $485.92 incl. taxes & fees · Driver: Martin D. Sloane · Free cancellation until Aug 27, 2026" },
+    { col1: "Public transport — Salzburg city", col2: "Sep 5–8", col3: "Bus / walking", col4: "todo", col5: "No car needed in Salzburg. Look into day passes." }
+  ],
+  activities: [
+    { col1: "Schafberg Cog Railway", col2: "St. Wolfgang stretch (Aug 30–Sep 5)", col3: "St. Wolfgang", col4: "researching", col5: "Steam train to summit (1,783m) — views of 7 lakes. Round trip ~2.5 hrs. Book in advance, sells out. Clear day only. Henry will love the ride. Check schafbergbahn.at for Sep timetable." },
+    { col1: "Electric Boat Rental — Wolfgangsee", col2: "St. Wolfgang stretch (Aug 30–Sep 5)", col3: "St. Wolfgang lakefront", col4: "researching", col5: "Rent an e-boat for a few hours and explore the lake at your own pace. Great Henry activity. Check with Hotel Margaretha or local rental operators at the dock." },
+    { col1: "Hallstatt Day Visit", col2: "St. Wolfgang stretch (Aug 30–Sep 5)", col3: "Hallstatt (~45 min drive)", col4: "researching", col5: "Leave by 8:30am — crowds peak by 10am. Park on outskirts, village is pedestrian only. Lakefront walk, lunch, optional salt mine tour (~1.5 hrs). Half-day morning trip; back for Henry's nap." },
+    { col1: "Mirabell Gardens", col2: "Salzburg (Sep 5–8)", col3: "Salzburg — Mirabellplatz", col4: "researching", col5: "Open lawns, fountains, Sound of Music filming location. Toddler paradise — Henry can run freely. Free entry. Pair with a walk along the Salzach river or into the Altstadt." },
+    { col1: "Hohensalzburg Fortress — Funicular", col2: "Salzburg (Sep 5–8)", col3: "Festungsgasse 4, Salzburg", col4: "researching", col5: "Take the funicular up to the fortress for panoramic city views. Allow 2–3 hrs. Book tickets online to skip queues. Stroller-accessible via funicular. hohensalzburg-fortress.at" },
+    { col1: "Outdoor Mozart / Classical Concert", col2: "Salzburg (Sep 5–8)", col3: "Salzburg (venue TBD)", col4: "researching", col5: "Look into Salzburg Schlosskonzerte (Mirabell Palace) or open-air evening concerts. September is shoulder season — check mozarteum.at and salzburg.info for Sep 5–7 listings closer to travel." }
+  ],
+  docs: [
+    { col1: "Passports — all 3", col2: "Both", col3: "confirmed", col4: "All valid. All expire 24+ months out." },
+    { col1: "Austria entry — visa requirements", col2: "Both", col3: "confirmed", col4: "No visa required for US citizens in Austria (Schengen, 90-day limit). Note: EU ETIAS pre-travel authorization may be required for US travelers by Aug 2026 — worth a quick check closer to departure at etias.eu." },
+    { col1: "Chase Sapphire Reserve — travel insurance", col2: "You", col3: "pending", col4: "CSR includes trip cancellation/interruption, trip delay, baggage delay, and emergency medical/evacuation. Flights must be charged to the card to activate most benefits. Call 800-436-7970 or review at chase.com to confirm coverage details and any per-trip requirements." },
+    { col1: "Alamo free cancellation deadline", col2: "You", col3: "todo", col4: "Decision deadline: Aug 27, 2026 at 10:29am" }
+  ]
+};
+
+const sectionConfig = {
+  flights: {
+    title: "Add Flight",
+    fields: [
+      { key: "col1", label: "Route", type: "text", placeholder: "e.g. RDU → MUC" },
+      { key: "col2", label: "Date", type: "text", placeholder: "e.g. Aug 28, 2025" },
+      { key: "col3", label: "Flight / Airline", type: "text", placeholder: "e.g. LH 441" },
+      { key: "col4", label: "Status", type: "select", options: ["confirmed","pending","researching","todo"] },
+      { key: "col5", label: "Notes", type: "textarea", placeholder: "Confirmation #, seat info, etc." }
+    ]
+  },
+  hotels: {
+    title: "Add Accommodation",
+    fields: [
+      { key: "col1", label: "Property Name", type: "text", placeholder: "e.g. Hotel Margaretha" },
+      { key: "col7", label: "Address", type: "text", placeholder: "e.g. Markt 67, 5360 Sankt Wolfgang" },
+      { key: "col6", label: "Website URL", type: "text", placeholder: "e.g. https://www.hotel-margaretha.at" },
+      { key: "col2", label: "Check-in / Check-out", type: "text", placeholder: "e.g. Aug 30 – Sep 5" },
+      { key: "col3", label: "Room Type", type: "text", placeholder: "e.g. Family Suite" },
+      { key: "col4", label: "Rate / Night (USD)", type: "text", placeholder: "e.g. $443/night" },
+      { key: "col5", label: "Notes", type: "textarea", placeholder: "Confirmation #, contact, special requests" }
+    ]
+  },
+  transport: {
+    title: "Add Ground Transport",
+    fields: [
+      { key: "col1", label: "Type", type: "text", placeholder: "e.g. Car rental, Train, Taxi" },
+      { key: "col2", label: "Date / Leg", type: "text", placeholder: "e.g. Aug 30 — SZG to hotel" },
+      { key: "col3", label: "Provider", type: "text", placeholder: "e.g. Europcar, ÖBB" },
+      { key: "col4", label: "Status", type: "select", options: ["confirmed","pending","researching","todo"] },
+      { key: "col5", label: "Notes", type: "textarea", placeholder: "Booking ref, notes" }
+    ]
+  },
+  activities: {
+    title: "Add Activity or Restaurant",
+    fields: [
+      { key: "col1", label: "Activity / Venue", type: "text", placeholder: "e.g. Boat trip on Wolfgangsee" },
+      { key: "col2", label: "Date", type: "text", placeholder: "e.g. Sep 2" },
+      { key: "col3", label: "Location", type: "text", placeholder: "e.g. St. Wolfgang" },
+      { key: "col4", label: "Status", type: "select", options: ["confirmed","pending","researching","todo"] },
+      { key: "col5", label: "Notes", type: "textarea", placeholder: "Reservation #, notes" }
+    ]
+  },
+  docs: {
+    title: "Add Checklist Item",
+    fields: [
+      { key: "col1", label: "Item", type: "text", placeholder: "e.g. Travel insurance" },
+      { key: "col2", label: "Owner", type: "text", placeholder: "e.g. You, Both" },
+      { key: "col3", label: "Status", type: "select", options: ["confirmed","pending","researching","todo"] },
+      { key: "col4", label: "Notes", type: "textarea", placeholder: "Details, deadline, etc." }
+    ]
+  }
+};
+
+function loadData() {
+  const saved = localStorage.getItem('eurotrip2025');
+  return saved ? JSON.parse(saved) : JSON.parse(JSON.stringify(defaultData));
+}
+function saveData(data) {
+  localStorage.setItem('eurotrip2025', JSON.stringify(data));
+}
+
+let tripData = loadData();
+
+function statusBadge(s) {
+  const map = {
+    confirmed: "✓",
+    pending: "⏳",
+    researching: "🔍",
+    todo: "—"
+  };
+  const labels = {
+    confirmed: "Confirmed",
+    pending: "Pending",
+    researching: "Researching",
+    todo: "To Book"
+  };
+  return `<span class="status ${s}" title="${labels[s] || s}">${map[s] || s}</span>`;
+}
+
+function renderAll() {
+  renderFlights();
+  renderHotels();
+  renderTransport();
+  renderActivities();
+  renderDocs();
+}
+
+function renderFlights() {
+  const tbody = document.getElementById('flights-tbody');
+  if (!tripData.flights.length) { tbody.innerHTML = `<tr><td colspan="6" class="empty-state">No flights added yet.</td></tr>`; return; }
+  tbody.innerHTML = tripData.flights.map((r, i) => `
+    <tr>
+      <td class="bold">${r.col1}</td>
+      <td>${r.col2}</td>
+      <td>${r.col3}</td>
+      <td>${statusBadge(r.col4)}</td>
+      <td><div class="note">${r.col5 || ''}</div></td>
+      <td><button class="delete-btn" onclick="editItem('flights',${i})">✏️</button> <button class="delete-btn" onclick="deleteItem('flights',${i})">✕</button></td>
+    </tr>`).join('');
+}
+function renderHotels() {
+  const tbody = document.getElementById('hotels-tbody');
+  if (!tripData.hotels.length) { tbody.innerHTML = `<tr><td colspan="6" class="empty-state">No accommodation added yet.</td></tr>`; return; }
+  tbody.innerHTML = tripData.hotels.map((r, i) => `
+    <tr>
+      <td class="bold">
+        ${r.col6 ? `<a href="${r.col6}" target="_blank" style="color:#2B3033; text-decoration:none; border-bottom:1px solid #8FA6AD;">${r.col1}</a>` : r.col1}
+        ${r.col7 ? `<div class="note" style="margin-top:3px;">${r.col7}</div>` : ''}
+      </td>
+      <td>${r.col2}</td>
+      <td>${r.col3}</td>
+      <td style="white-space:nowrap;">${r.col4}</td>
+      <td><div class="note">${r.col5 || ''}</div></td>
+      <td><button class="delete-btn" onclick="editItem('hotels',${i})">✏️</button> <button class="delete-btn" onclick="deleteItem('hotels',${i})">✕</button></td>
+    </tr>`).join('');
+}
+function renderTransport() {
+  const tbody = document.getElementById('transport-tbody');
+  if (!tripData.transport.length) { tbody.innerHTML = `<tr><td colspan="6" class="empty-state">No transport added yet.</td></tr>`; return; }
+  tbody.innerHTML = tripData.transport.map((r, i) => `
+    <tr>
+      <td class="bold">${r.col1}</td>
+      <td>${r.col2}</td>
+      <td>${r.col3}</td>
+      <td>${statusBadge(r.col4)}</td>
+      <td><div class="note">${r.col5 || ''}</div></td>
+      <td><button class="delete-btn" onclick="editItem('transport',${i})">✏️</button> <button class="delete-btn" onclick="deleteItem('transport',${i})">✕</button></td>
+    </tr>`).join('');
+}
+function renderActivities() {
+  const tbody = document.getElementById('activities-tbody');
+  if (!tripData.activities.length) { tbody.innerHTML = `<tr><td colspan="6" class="empty-state">Nothing planned yet — add restaurants, boat trips, excursions.</td></tr>`; return; }
+  tbody.innerHTML = tripData.activities.map((r, i) => `
+    <tr>
+      <td class="bold">${r.col1}</td>
+      <td>${r.col2}</td>
+      <td>${r.col3}</td>
+      <td>${statusBadge(r.col4)}</td>
+      <td><div class="note">${r.col5 || ''}</div></td>
+      <td><button class="delete-btn" onclick="editItem('activities',${i})">✏️</button> <button class="delete-btn" onclick="deleteItem('activities',${i})">✕</button></td>
+    </tr>`).join('');
+}
+function renderDocs() {
+  const tbody = document.getElementById('docs-tbody');
+  if (!tripData.docs.length) { tbody.innerHTML = `<tr><td colspan="5" class="empty-state">No checklist items.</td></tr>`; return; }
+  tbody.innerHTML = tripData.docs.map((r, i) => `
+    <tr>
+      <td class="bold">${r.col1}</td>
+      <td>${r.col2}</td>
+      <td>${statusBadge(r.col3)}</td>
+      <td><div class="note">${r.col4 || ''}</div></td>
+      <td><button class="delete-btn" onclick="editItem('docs',${i})">✏️</button> <button class="delete-btn" onclick="deleteItem('docs',${i})">✕</button></td>
+    </tr>`).join('');
+}
+
+
+function toggleSection(id) {
+  const body = document.getElementById('body-' + id);
+  const toggle = document.getElementById('toggle-' + id);
+  const collapsed = body.classList.toggle('collapsed');
+  toggle.classList.toggle('open', !collapsed);
+}
+
+function toggleGroup(id) {
+  const group = document.getElementById('group-' + id);
+  const toggle = document.getElementById('toggle-group-' + id);
+  const isCollapsed = group.style.display === 'none';
+  group.style.display = isCollapsed ? '' : 'none';
+  toggle.style.transform = isCollapsed ? '' : 'rotate(-90deg)';
+}
+
+function openModal(section, idx = null) {
+  currentSection = section;
+  editIndex = idx;
+  const cfg = sectionConfig[section];
+  document.getElementById('modalTitle').textContent = idx !== null ? 'Edit Item' : cfg.title;
+  const existing = idx !== null ? tripData[section][idx] : {};
+  let html = '';
+  cfg.fields.forEach(f => {
+    html += `<label>${f.label}</label>`;
+    if (f.type === 'select') {
+      html += `<select id="field_${f.key}">` + f.options.map(o => `<option value="${o}" ${existing[f.key]===o?'selected':''}>${o.charAt(0).toUpperCase()+o.slice(1)}</option>`).join('') + `</select>`;
+    } else if (f.type === 'textarea') {
+      html += `<textarea id="field_${f.key}" rows="2" placeholder="${f.placeholder||''}">${existing[f.key]||''}</textarea>`;
+    } else {
+      html += `<input type="text" id="field_${f.key}" placeholder="${f.placeholder||''}" value="${existing[f.key]||''}">`;
+    }
+  });
+  document.getElementById('modalFields').innerHTML = html;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  currentSection = null; editIndex = null;
+}
+function closeModalOnOverlay(e) {
+  if (e.target === document.getElementById('modalOverlay')) closeModal();
+}
+
+function saveItem() {
+  const cfg = sectionConfig[currentSection];
+  const item = {};
+  cfg.fields.forEach(f => {
+    item[f.key] = document.getElementById('field_' + f.key).value.trim();
+  });
+  if (editIndex !== null) {
+    tripData[currentSection][editIndex] = item;
+  } else {
+    tripData[currentSection].push(item);
+  }
+  saveData(tripData);
+  renderAll();
+  closeModal();
+}
+
+function editItem(section, idx) {
+  openModal(section, idx);
+}
+
+function deleteItem(section, idx) {
+  if (confirm('Remove this item?')) {
+    tripData[section].splice(idx, 1);
+    saveData(tripData);
+    renderAll();
+  }
+}
+
+renderAll();
+</script>
+</body>
+</html>
